@@ -1,0 +1,488 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld items" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld個" }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "アプリについて" } }
+      }
+    },
+    "Anything on your mind can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "思いついたことを、\nここにのこせます。" } }
+      }
+    },
+    "Anything you're curious about can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "気になることを、\nここにのこしておけます。" } }
+      }
+    },
+    "Back to shelf" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚に戻す" } }
+      }
+    },
+    "Books and articles to read can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読みたい本や記事を、ここにのこせます。" } }
+      }
+    },
+    "Buy" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "買いたい" } }
+      }
+    },
+    "By feeling" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "気になる度順" } }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャンセル" } }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "閉じる" } }
+      }
+    },
+    "Contact" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お問い合わせ" } }
+      }
+    },
+    "Could not read this backup." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このバックアップを読み込めませんでした。" } }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "作る" } }
+      }
+    },
+    "Data" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "データ" } }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "消す" } }
+      }
+    },
+    "Delete this shelf" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この棚を消す" } }
+      }
+    },
+    "Delete this shelf?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この棚を消しますか？" } }
+      }
+    },
+    "Delete this want?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このやりたいことを消しますか？" } }
+      }
+    },
+    "Did it" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "やった" } }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "編集" } }
+      }
+    },
+    "Edit shelves" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚を編集" } }
+      }
+    },
+    "e.g. Places" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "例：行きたい" } }
+      }
+    },
+    "e.g. Visit that cafe" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "例：あのカフェに行く" } }
+      }
+    },
+    "Export" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "書き出す" } }
+      }
+    },
+    "Export a backup?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バックアップを書き出しますか？" } }
+      }
+    },
+    "Export backup" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バックアップを書き出す" } }
+      }
+    },
+    "Find" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "さがす" } }
+      }
+    },
+    "Find from your shelf" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚からさがす" } }
+      }
+    },
+    "Food and places to eat can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "食べたいものやお店を、ここにのこせます。" } }
+      }
+    },
+    "Food" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "食べたい" } }
+      }
+    },
+    "Google Maps link" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "Google Mapsリンク" } }
+      }
+    },
+    "How much do you want to?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "どのくらい気になる？" } }
+      }
+    },
+    "Import" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み込む" } }
+      }
+    },
+    "Import a backup?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バックアップを読み込みますか？" } }
+      }
+    },
+    "Import backup" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バックアップを読み込む" } }
+      }
+    },
+    "Imported content will be added to your current shelves." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み込んだ内容は、今の棚に追加されます。" } }
+      }
+    },
+    "Items on this shelf will move to \"Uncategorized\"." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "中にあるやりたいことは、\n「未分類」に移動します。" } }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "のこす" } }
+      }
+    },
+    "Kept" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "のこしました" } }
+      }
+    },
+    "Kept on %@" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%@ にのこした" } }
+      }
+    },
+    "Memo" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "メモ" } }
+      }
+    },
+    "Menu" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "メニュー" } }
+      }
+    },
+    "More details" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "詳しくのこす" } }
+      }
+    },
+    "Movies and videos to watch can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "見たい映画や動画を、ここにのこせます。" } }
+      }
+    },
+    "Move to shelf" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚を移す" } }
+      }
+    },
+    "New shelf" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "新しい棚" } }
+      }
+    },
+    "Newest first" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "新しい順" } }
+      }
+    },
+    "Not found" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "見つかりませんでした" } }
+      }
+    },
+    "Nothing here yet" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "まだ何もありません" } }
+      }
+    },
+    "Now" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "今すぐ" } }
+      }
+    },
+    "Only Google Maps links can be added." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "Google Mapsのリンクだけ入れられます。" } }
+      }
+    },
+    "Optional" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "任意" } }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "その他" } }
+      }
+    },
+    "People" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "会いたい" } }
+      }
+    },
+    "People to meet and things to do together can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "会いたい人や、一緒にしたいことをのこせます。" } }
+      }
+    },
+    "Pick a color" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "色を選ぶ" } }
+      }
+    },
+    "Places" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "行きたい" } }
+      }
+    },
+    "Places you want to go can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "行きたい場所を、ここにのこせます。" } }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシー" } }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーポリシー" } }
+      }
+    },
+    "Put away" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "しまう" } }
+      }
+    },
+    "Read" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読みたい" } }
+      }
+    },
+    "Really" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "かなり" } }
+      }
+    },
+    "Recently kept" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "最近のこしたもの" } }
+      }
+    },
+    "Results" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "結果" } }
+      }
+    },
+    "Save it for someday." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "いつかを残す。" } }
+      }
+    },
+    "screen.archived.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Put away" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "しまったもの" } }
+      }
+    },
+    "screen.done.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Did it" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "やったもの" } }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定" } }
+      }
+    },
+    "Shelf name" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚の名前" } }
+      }
+    },
+    "Shelves" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚" } }
+      }
+    },
+    "Someday" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "いつか" } }
+      }
+    },
+    "Soonish" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "そのうち" } }
+      }
+    },
+    "Sort" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "並び替え" } }
+      }
+    },
+    "status.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On shelf" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "棚にある" } }
+      }
+    },
+    "status.archived" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Put away" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "しまった" } }
+      }
+    },
+    "status.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Did it" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "やった" } }
+      }
+    },
+    "Things catching your eye can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "気になるものを、ここにのこせます。" } }
+      }
+    },
+    "Things to try someday can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "いつか試したいことを、ここにのこせます。" } }
+      }
+    },
+    "Things you're not sure where to put can rest here." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "どこに置くか迷うものを、ここにのこせます。" } }
+      }
+    },
+    "This cannot be undone." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この操作は元に戻せません。" } }
+      }
+    },
+    "This shelf is empty" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この棚はまだ空です" } }
+      }
+    },
+    "Try" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "試したい" } }
+      }
+    },
+    "Try different words." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "別の言葉で\nさがしてみてください。" } }
+      }
+    },
+    "Uncategorized" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "未分類" } }
+      }
+    },
+    "Update" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "変更する" } }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バージョン" } }
+      }
+    },
+    "View did it" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "やったものを見る" } }
+      }
+    },
+    "View put away" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "しまったものを見る" } }
+      }
+    },
+    "Watch" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "見たい" } }
+      }
+    },
+    "What do you want to keep?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "何をのこす？" } }
+      }
+    },
+    "Which shelf?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "どの棚に置く？" } }
+      }
+    },
+    "You can reorder shelves, or change their names and colors." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "並び替えたり、\n名前や色を変えられます。" } }
+      }
+    },
+    "Your saved content will be exported as a file. Useful for safekeeping or moving to a new device." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存した内容をファイルとして書き出します。\n大切なデータの保管や機種変更に使えます。" } }
+      }
+    },
+    "Your wants are stored on this device." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "あなたの「やりたい」は、この端末の中に保存されます。" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

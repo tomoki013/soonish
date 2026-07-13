@@ -11,7 +11,15 @@ struct ShelfEditSheet: View {
 
     @State private var name = ""
     @State private var colorId = ShelfColor.cream.rawValue
+    @State private var iconId = "star"
     @State private var isDeleteConfirmPresented = false
+
+    private static let iconChoices = [
+        "star", "heart", "sparkles", "mappin.and.ellipse", "fork.knife",
+        "film", "book", "bag", "person.2", "gamecontroller",
+        "music.note", "camera", "airplane", "gift", "pawprint",
+        "dumbbell", "paintpalette", "cup.and.saucer", "leaf", "shippingbox"
+    ]
 
     private var isNew: Bool { category == nil }
 
@@ -36,6 +44,13 @@ struct ShelfEditSheet: View {
                             .font(.headline)
 
                         ShelfColorPicker(selectedColorId: $colorId)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Pick an icon")
+                            .font(.headline)
+
+                        iconPicker
                     }
 
                     Button(action: save) {
@@ -84,6 +99,7 @@ struct ShelfEditSheet: View {
             if let category {
                 name = category.name
                 colorId = category.colorId
+                iconId = category.iconId
             }
         }
         .alert("Delete this shelf?", isPresented: $isDeleteConfirmPresented) {
@@ -94,18 +110,57 @@ struct ShelfEditSheet: View {
         }
     }
 
+    private var iconPicker: some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5),
+            spacing: 10
+        ) {
+            ForEach(Self.iconChoices, id: \.self) { icon in
+                let isSelected = icon == iconId
+                let accent = ShelfColor.accent(for: colorId)
+
+                Button {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
+                        iconId = icon
+                    }
+                } label: {
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(isSelected ? accent : Color.secondary)
+                        .frame(width: 48, height: 48)
+                        .background(
+                            Circle().fill(
+                                isSelected
+                                    ? ShelfColor.color(for: colorId).opacity(0.7)
+                                    : Color.primary.opacity(0.04)
+                            )
+                        )
+                        .overlay(
+                            Circle().strokeBorder(
+                                isSelected ? accent.opacity(0.6) : Color.clear,
+                                lineWidth: 1.5
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private func save() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if let category {
             category.name = trimmedName
             category.colorId = colorId
+            category.iconId = iconId
             category.updatedAt = .now
         } else {
             let maxOrder = allCategories.filter { !$0.isSystem }.map(\.sortOrder).max() ?? -1
             modelContext.insert(ShelfCategory(
                 name: trimmedName,
                 colorId: colorId,
+                iconId: iconId,
                 sortOrder: maxOrder + 1
             ))
         }

@@ -9,6 +9,7 @@ struct FindView: View {
     ) private var activeItems: [WantItem]
 
     @State private var searchText = ""
+    @FocusState private var isSearchFocused: Bool
 
     private var trimmedQuery: String {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -21,10 +22,11 @@ struct FindView: View {
 
         return activeItems.filter { item in
             if item.title.lowercased().contains(query) { return true }
+            if item.reason.lowercased().contains(query) { return true }
             if item.memo.lowercased().contains(query) { return true }
             if item.urlString.lowercased().contains(query) { return true }
             if item.mapUrlString.lowercased().contains(query) { return true }
-            if let name = categoryName(for: item), name.lowercased().contains(query) {
+            if let name = category(for: item)?.name, name.lowercased().contains(query) {
                 return true
             }
             return false
@@ -43,16 +45,7 @@ struct FindView: View {
                         .font(.title3.weight(.semibold))
                         .padding(.top, 8)
 
-                    GlassContainer(cornerRadius: 12) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "magnifyingglass")
-                                .foregroundStyle(.secondary)
-                            TextField("Find", text: $searchText)
-                                .textInputAutocapitalization(.never)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                    }
+                    searchBar
 
                     if trimmedQuery.isEmpty {
                         if !recentItems.isEmpty {
@@ -71,23 +64,58 @@ struct FindView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationDestination(for: WantItem.self) { item in
                 ItemDetailView(item: item)
             }
+            .onAppear {
+                // Opening this tab means the user wants to type: focus right away.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    isSearchFocused = true
+                }
+            }
         }
+    }
+
+    private var searchBar: some View {
+        GlassContainer(cornerRadius: 14) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(isSearchFocused ? Color.primary : Color.secondary)
+
+                TextField("Find", text: $searchText)
+                    .textInputAutocapitalization(.never)
+                    .focused($isSearchFocused)
+                    .submitLabel(.search)
+
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                        isSearchFocused = true
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.tertiary)
+                    }
+                    .accessibilityLabel(Text("Close"))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
+        }
+        .animation(.easeOut(duration: 0.15), value: searchText.isEmpty)
     }
 
     private func section(title: LocalizedStringKey, items: [WantItem]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.subheadline)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
 
             ForEach(items) { item in
                 NavigationLink(value: item) {
                     ItemCardView(
                         item: item,
-                        categoryName: categoryName(for: item),
+                        category: category(for: item),
                         showsMemo: true
                     )
                 }
@@ -96,7 +124,7 @@ struct FindView: View {
         }
     }
 
-    private func categoryName(for item: WantItem) -> String? {
-        categories.first { $0.id == item.categoryId }?.name
+    private func category(for item: WantItem) -> ShelfCategory? {
+        categories.first { $0.id == item.categoryId }
     }
 }

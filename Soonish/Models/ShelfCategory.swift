@@ -6,6 +6,7 @@ final class ShelfCategory {
     var id: UUID
     var name: String
     var colorId: String
+    var iconId: String = "star"
     var sortOrder: Int
     var isSystem: Bool
     var createdAt: Date
@@ -15,6 +16,7 @@ final class ShelfCategory {
         id: UUID = UUID(),
         name: String,
         colorId: String,
+        iconId: String = "star",
         sortOrder: Int,
         isSystem: Bool = false,
         createdAt: Date = .now,
@@ -23,6 +25,7 @@ final class ShelfCategory {
         self.id = id
         self.name = name
         self.colorId = colorId
+        self.iconId = iconId
         self.sortOrder = sortOrder
         self.isSystem = isSystem
         self.createdAt = createdAt

@@ -9,8 +9,9 @@ struct ItemEditView: View {
     let item: WantItem
 
     @State private var title = ""
+    @State private var reason = ""
     @State private var selectedCategoryId: UUID?
-    @State private var feeling: WantFeeling = .soonish
+    @State private var timing: WantTiming = .soon
     @State private var memo = ""
     @State private var urlString = ""
     @State private var mapUrlString = ""
@@ -42,18 +43,24 @@ struct ItemEditView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
+                        Text("Why did it catch you?")
+                            .font(.headline)
+                        ReasonPickerView(reason: $reason)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("When?")
+                            .font(.headline)
+                        TimingPickerView(selection: $timing)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("Which shelf?")
                             .font(.headline)
                         ShelfPickerView(
                             categories: selectableCategories,
                             selectedCategoryId: $selectedCategoryId
                         )
-                    }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("How much do you want to?")
-                            .font(.headline)
-                        FeelingPickerView(selection: $feeling)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -75,8 +82,13 @@ struct ItemEditView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Google Maps link")
-                            .font(.headline)
+                        Label {
+                            Text(verbatim: "Google Maps")
+                        } icon: {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                        .font(.headline)
                         TextField("Optional", text: $mapUrlString)
                             .textFieldStyle(.roundedBorder)
                             .keyboardType(.URL)
@@ -123,8 +135,9 @@ struct ItemEditView: View {
 
     private func loadItem() {
         title = item.title
+        reason = item.reason
         selectedCategoryId = item.categoryId
-        feeling = WantFeeling(rawValue: item.feeling) ?? .soonish
+        timing = WantTiming.from(item.feeling)
         memo = item.memo
         urlString = item.urlString
         mapUrlString = item.mapUrlString
@@ -132,8 +145,9 @@ struct ItemEditView: View {
 
     private func update() {
         item.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        item.reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         item.categoryId = selectedCategoryId
-        item.feeling = feeling.rawValue
+        item.feeling = timing.rawValue
         item.memo = memo.trimmingCharacters(in: .whitespacesAndNewlines)
         item.urlString = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         item.mapUrlString = mapUrlString.trimmingCharacters(in: .whitespacesAndNewlines)

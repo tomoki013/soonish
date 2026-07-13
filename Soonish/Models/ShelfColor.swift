@@ -1,6 +1,16 @@
 import SwiftUI
 import UIKit
 
+extension Color {
+    /// The single brand accent. One color, used sparingly,
+    /// keeps the app feeling hand-made rather than generated.
+    static let brand = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0.95, green: 0.56, blue: 0.50, alpha: 1)
+            : UIColor(red: 0.85, green: 0.40, blue: 0.35, alpha: 1)
+    })
+}
+
 /// Fixed shelf color palette. Colors are resolved via `colorId`
 /// so they can adapt per theme without model changes.
 /// Dark mode follows the system setting; there is no in-app toggle (v1 policy).
@@ -55,9 +65,56 @@ enum ShelfColor: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Saturated companion tone used for icons, counts and small accents,
+    /// so pale cards still feel lively. Brighter variant in dark mode.
+    private var accentLightRGB: (Double, Double, Double) {
+        switch self {
+        case .cream: (0.70, 0.56, 0.22)
+        case .rose: (0.83, 0.33, 0.50)
+        case .coral: (0.88, 0.40, 0.30)
+        case .orange: (0.90, 0.50, 0.14)
+        case .amber: (0.80, 0.60, 0.08)
+        case .mint: (0.12, 0.60, 0.48)
+        case .green: (0.26, 0.60, 0.24)
+        case .sky: (0.12, 0.54, 0.76)
+        case .blue: (0.22, 0.42, 0.84)
+        case .lavender: (0.46, 0.40, 0.84)
+        case .purple: (0.60, 0.32, 0.78)
+        case .gray: (0.44, 0.44, 0.50)
+        }
+    }
+
+    private var accentDarkRGB: (Double, Double, Double) {
+        switch self {
+        case .cream: (0.92, 0.82, 0.55)
+        case .rose: (0.98, 0.65, 0.75)
+        case .coral: (1.00, 0.68, 0.58)
+        case .orange: (1.00, 0.72, 0.42)
+        case .amber: (0.98, 0.82, 0.40)
+        case .mint: (0.50, 0.88, 0.75)
+        case .green: (0.60, 0.88, 0.55)
+        case .sky: (0.52, 0.82, 0.98)
+        case .blue: (0.58, 0.72, 1.00)
+        case .lavender: (0.75, 0.70, 1.00)
+        case .purple: (0.85, 0.65, 1.00)
+        case .gray: (0.75, 0.75, 0.80)
+        }
+    }
+
     var color: Color {
+        dynamicColor(light: lightRGB, dark: darkRGB)
+    }
+
+    var accent: Color {
+        dynamicColor(light: accentLightRGB, dark: accentDarkRGB)
+    }
+
+    private func dynamicColor(
+        light: (Double, Double, Double),
+        dark: (Double, Double, Double)
+    ) -> Color {
         Color(UIColor { trait in
-            let rgb = trait.userInterfaceStyle == .dark ? darkRGB : lightRGB
+            let rgb = trait.userInterfaceStyle == .dark ? dark : light
             return UIColor(
                 red: rgb.0,
                 green: rgb.1,
@@ -69,5 +126,9 @@ enum ShelfColor: String, CaseIterable, Identifiable {
 
     static func color(for colorId: String) -> Color {
         ShelfColor(rawValue: colorId)?.color ?? ShelfColor.gray.color
+    }
+
+    static func accent(for colorId: String) -> Color {
+        ShelfColor(rawValue: colorId)?.accent ?? ShelfColor.gray.accent
     }
 }

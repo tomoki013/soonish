@@ -1,33 +1,33 @@
 import SwiftUI
 
-struct FeelingPickerView: View {
-    @Binding var selection: WantFeeling
+struct TimingPickerView: View {
+    @Binding var selection: WantTiming
 
     var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())],
-            spacing: 10
-        ) {
-            ForEach(WantFeeling.allCases) { feeling in
-                let isSelected = feeling == selection
+        HStack(spacing: 8) {
+            ForEach(WantTiming.allCases) { timing in
+                let isSelected = timing == selection
 
                 Button {
-                    selection = feeling
+                    selection = timing
                 } label: {
-                    Text(feeling.label)
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(
-                            Capsule().fill(isSelected ? Color.primary.opacity(0.12) : Color.primary.opacity(0.04))
+                    HStack(spacing: 5) {
+                        Image(systemName: timing.icon)
+                            .font(.system(size: 11, weight: .medium))
+                        Text(timing.label)
+                            .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .padding(.horizontal, 6)
+                    .background(
+                        Capsule().fill(
+                            isSelected ? timing.tint.opacity(0.15) : Color.primary.opacity(0.05)
                         )
-                        .overlay(
-                            Capsule().strokeBorder(
-                                isSelected ? Color.primary.opacity(0.35) : Color.clear,
-                                lineWidth: 1
-                            )
-                        )
-                        .foregroundStyle(Color.primary)
+                    )
+                    .foregroundStyle(isSelected ? timing.tint : Color.secondary)
                 }
                 .buttonStyle(.plain)
             }

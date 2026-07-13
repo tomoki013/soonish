@@ -1,6 +1,9 @@
 import SwiftUI
 import SwiftData
 
+/// Quick capture first: paste text or a link, and the sheet splits the
+/// URL out and fetches the page title by itself. The "why" and a loose
+/// timing are the only questions; everything else is optional.
 struct AddWantSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -11,12 +14,15 @@ struct AddWantSheet: View {
     var onKept: (() -> Void)?
 
     @State private var title = ""
+    @State private var reason = ""
     @State private var selectedCategoryId: UUID?
-    @State private var feeling: WantFeeling = .soonish
+    @State private var timing: WantTiming = .soon
     @State private var memo = ""
     @State private var urlString = ""
     @State private var mapUrlString = ""
     @State private var showDetails = false
+    @State private var isFetchingTitle = false
+    @FocusState private var isTitleFocused: Bool
 
     private var selectableCategories: [ShelfCategory] {
         categories.filter { !$0.isSystem }
@@ -37,12 +43,20 @@ struct AddWantSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    titleSection
+
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("What do you want to keep?")
+                        Text("Why did it catch you?")
                             .font(.headline)
 
-                        TextField("e.g. Visit that cafe", text: $title)
-                            .textFieldStyle(.roundedBorder)
+                        ReasonPickerView(reason: $reason)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("When?")
+                            .font(.headline)
+
+                        TimingPickerView(selection: $timing)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -76,17 +90,19 @@ struct AddWantSheet: View {
 
                     Button(action: keep) {
                         Text("Keep")
-                            .font(.body.weight(.medium))
+                            .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(canKeep ? Color.primary.opacity(0.85) : Color.primary.opacity(0.2))
+                                    .fill(Color.brand)
+                                    .opacity(canKeep ? 1 : 0.35)
                             )
-                            .foregroundStyle(Color(.systemBackground))
+                            .foregroundStyle(.white)
                     }
                     .buttonStyle(PressableCardStyle())
                     .disabled(!canKeep)
+                    .animation(.easeOut(duration: 0.15), value: canKeep)
                 }
                 .padding(20)
             }
@@ -103,18 +119,70 @@ struct AddWantSheet: View {
             }
         }
         .presentationDetents([.large])
-        .onAppear(perform: applyInitialCategory)
+        .onAppear {
+            applyInitialCategory()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                isTitleFocused = true
+            }
+        }
+    }
+
+    private var titleSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What do you want to keep?")
+                .font(.headline)
+
+            TextField("e.g. Visit that cafe", text: $title, axis: .vertical)
+                .lineLimit(1...3)
+                .textFieldStyle(.roundedBorder)
+                .focused($isTitleFocused)
+                .onChange(of: title) { _, newValue in
+                    extractLinkIfPresent(from: newValue)
+                }
+
+            if urlString.isEmpty {
+                Text("Paste a link and the title fills itself in.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            } else {
+                capturedLinkChip
+            }
+        }
+    }
+
+    /// The link pulled out of pasted text, shown as a removable chip.
+    private var capturedLinkChip: some View {
+        HStack(spacing: 6) {
+            if isFetchingTitle {
+                ProgressView()
+                    .controlSize(.mini)
+            } else {
+                Image(systemName: "link")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+
+            Text(verbatim: URL(string: urlString)?.host() ?? urlString)
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            Button {
+                urlString = ""
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.tertiary)
+            }
+            .accessibilityLabel(Text("Delete"))
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color.primary.opacity(0.05)))
     }
 
     private var detailFields: some View {
         VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("How much do you want to?")
-                    .font(.headline)
-
-                FeelingPickerView(selection: $feeling)
-            }
-
             VStack(alignment: .leading, spacing: 10) {
                 Text("Memo")
                     .font(.headline)
@@ -125,8 +193,13 @@ struct AddWantSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text(verbatim: "URL")
-                    .font(.headline)
+                Label {
+                    Text(verbatim: "URL")
+                } icon: {
+                    Image(systemName: "link")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .font(.headline)
 
                 TextField("Optional", text: $urlString)
                     .textFieldStyle(.roundedBorder)
@@ -136,8 +209,14 @@ struct AddWantSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Google Maps link")
-                    .font(.headline)
+                Label {
+                    // Brand name needs no translation.
+                    Text(verbatim: "Google Maps")
+                } icon: {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .font(.headline)
 
                 TextField("Optional", text: $mapUrlString)
                     .textFieldStyle(.roundedBorder)
@@ -151,6 +230,37 @@ struct AddWantSheet: View {
                         .foregroundStyle(.red)
                 }
             }
+        }
+    }
+
+    /// Splits a pasted link out of the title text, then fetches the page
+    /// title if the field would otherwise be empty.
+    private func extractLinkIfPresent(from text: String) {
+        guard let url = LinkPreviewService.firstURL(in: text) else { return }
+
+        if URLValidationService.isGoogleMapsLink(url.absoluteString) {
+            mapUrlString = url.absoluteString
+        } else {
+            urlString = url.absoluteString
+        }
+
+        title = text
+            .replacingOccurrences(of: url.absoluteString, with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if title.isEmpty {
+            fetchTitle(from: url)
+        }
+    }
+
+    private func fetchTitle(from url: URL) {
+        isFetchingTitle = true
+        Task { @MainActor in
+            let fetched = await LinkPreviewService.fetchTitle(for: url)
+            if title.isEmpty, let fetched {
+                title = fetched
+            }
+            isFetchingTitle = false
         }
     }
 
@@ -172,9 +282,10 @@ struct AddWantSheet: View {
 
         let item = WantItem(
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines),
             memo: memo.trimmingCharacters(in: .whitespacesAndNewlines),
             categoryId: selectedCategoryId,
-            feeling: feeling.rawValue,
+            feeling: timing.rawValue,
             urlString: urlString.trimmingCharacters(in: .whitespacesAndNewlines),
             mapUrlString: mapUrlString.trimmingCharacters(in: .whitespacesAndNewlines)
         )

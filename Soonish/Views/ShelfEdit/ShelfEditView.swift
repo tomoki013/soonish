@@ -23,14 +23,18 @@ struct ShelfEditView: View {
                             Image(systemName: "line.3.horizontal")
                                 .foregroundStyle(.tertiary)
 
+                            Image(systemName: category.iconId)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(ShelfColor.accent(for: category.colorId))
+                                .frame(width: 30, height: 30)
+                                .background(
+                                    Circle().fill(ShelfColor.color(for: category.colorId).opacity(0.6))
+                                )
+
                             Text(category.name)
                                 .foregroundStyle(Color.primary)
 
                             Spacer()
-
-                            Circle()
-                                .fill(ShelfColor.color(for: category.colorId))
-                                .frame(width: 18, height: 18)
                         }
                     }
                 }

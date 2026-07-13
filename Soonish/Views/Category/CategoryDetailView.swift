@@ -23,18 +23,28 @@ struct CategoryDetailView: View {
 
     private var sortedItems: [WantItem] {
         guard sortByFeeling else { return items }
-        let order: [String: Int] = ["now": 0, "really": 1, "soonish": 2, "someday": 3]
+        let order: [WantTiming: Int] = [.soon: 0, .seasonal: 1, .someday: 2]
         return items.sorted {
-            (order[$0.feeling] ?? 9) < (order[$1.feeling] ?? 9)
+            (order[WantTiming.from($0.feeling)] ?? 9) < (order[WantTiming.from($1.feeling)] ?? 9)
         }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(items.count) items")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Image(systemName: category.iconId)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(ShelfColor.accent(for: category.colorId))
+                        .frame(width: 34, height: 34)
+                        .background(
+                            Circle().fill(ShelfColor.color(for: category.colorId).opacity(0.6))
+                        )
+
+                    Text("\(items.count) items")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
 
                 if items.isEmpty {
                     EmptyStateView(
@@ -48,19 +58,12 @@ struct CategoryDetailView: View {
                 } else {
                     ForEach(sortedItems) { item in
                         NavigationLink(value: item) {
-                            ItemCardView(item: item, showsMemo: true)
+                            ItemCardView(item: item, category: category, showsMemo: true)
                         }
                         .buttonStyle(PressableCardStyle())
                     }
                 }
 
-                NavigationLink(value: ShelfRoute.archivedList) {
-                    Text("View put away")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -88,7 +91,7 @@ struct CategoryDetailView: View {
                 Menu {
                     Picker("Sort", selection: $sortByFeeling) {
                         Text("Newest first").tag(false)
-                        Text("By feeling").tag(true)
+                        Text("By when").tag(true)
                     }
                     if !category.isSystem {
                         Button {
@@ -96,12 +99,6 @@ struct CategoryDetailView: View {
                         } label: {
                             Text("Edit shelves")
                         }
-                    }
-                    NavigationLink(value: ShelfRoute.doneList) {
-                        Text("View did it")
-                    }
-                    NavigationLink(value: ShelfRoute.archivedList) {
-                        Text("View put away")
                     }
                 } label: {
                     Image(systemName: "ellipsis")

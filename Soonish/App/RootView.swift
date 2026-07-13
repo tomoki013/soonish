@@ -8,6 +8,7 @@ enum MainTab {
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
     @State private var showLaunch = true
     @State private var selectedTab: MainTab = .shelf
     @State private var isAddPresented = false
@@ -15,7 +16,15 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            mainContent
+            if hasSeenOnboarding {
+                mainContent
+            } else {
+                OnboardingView {
+                    withAnimation(.easeOut(duration: 0.3)) {
+                        hasSeenOnboarding = true
+                    }
+                }
+            }
 
             if showLaunch {
                 LaunchView()
@@ -25,6 +34,15 @@ struct RootView: View {
         }
         .onAppear {
             SeedCategoryService.seedIfNeeded(context: modelContext)
+            #if DEBUG
+            DemoDataService.seedIfRequested(context: modelContext)
+            if CommandLine.arguments.contains("-tabFind") {
+                selectedTab = .find
+            }
+            if CommandLine.arguments.contains("-openAdd") {
+                isAddPresented = true
+            }
+            #endif
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
                 withAnimation(.easeOut(duration: 0.35)) {
                     showLaunch = false

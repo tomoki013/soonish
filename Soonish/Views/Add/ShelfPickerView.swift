@@ -5,37 +5,43 @@ struct ShelfPickerView: View {
     @Binding var selectedCategoryId: UUID?
 
     var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())],
-            spacing: 10
-        ) {
-            ForEach(categories) { category in
-                let isSelected = category.id == selectedCategoryId
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHGrid(
+                rows: [GridItem(.fixed(36), spacing: 8), GridItem(.fixed(36))],
+                spacing: 8
+            ) {
+                ForEach(categories) { category in
+                    let isSelected = category.id == selectedCategoryId
+                    let accent = ShelfColor.accent(for: category.colorId)
 
-                Button {
-                    selectedCategoryId = category.id
-                } label: {
-                    Text(category.name)
-                        .font(.subheadline)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                    Button {
+                        selectedCategoryId = category.id
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: category.iconId)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(isSelected ? accent : .secondary)
+                            Text(category.name)
+                                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                                .lineLimit(1)
+                        }
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
                         .background(
                             Capsule().fill(
-                                ShelfColor.color(for: category.colorId)
-                                    .opacity(isSelected ? 0.7 : 0.25)
+                                isSelected
+                                    ? ShelfColor.color(for: category.colorId).opacity(0.65)
+                                    : Color.primary.opacity(0.05)
                             )
                         )
-                        .overlay(
-                            Capsule().strokeBorder(
-                                isSelected ? Color.primary.opacity(0.35) : Color.clear,
-                                lineWidth: 1
-                            )
-                        )
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 20)
         }
+        .frame(height: 80)
+        .padding(.horizontal, -20)
     }
 }

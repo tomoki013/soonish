@@ -22,7 +22,7 @@ struct ArchivedListView: View {
                         NavigationLink(value: item) {
                             ItemCardView(
                                 item: item,
-                                subtitleOverride: categoryName(for: item)
+                                category: category(for: item)
                             )
                         }
                         .buttonStyle(PressableCardStyle())
@@ -36,7 +36,7 @@ struct ArchivedListView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func categoryName(for item: WantItem) -> String? {
-        categories.first { $0.id == item.categoryId }?.name
+    private func category(for item: WantItem) -> ShelfCategory? {
+        categories.first { $0.id == item.categoryId }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Fixed bottom navigation. Not floating, icons only,
-/// subtle material background with a thin top border.
+/// Fixed bottom navigation. Icons only, subtle material background.
+/// The center "keep" button is the hero: a warm gradient circle.
 struct BottomNavigationView: View {
     @Binding var selectedTab: MainTab
     var onAdd: () -> Void
@@ -14,11 +14,12 @@ struct BottomNavigationView: View {
 
             Button(action: onAdd) {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(Color.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(.quaternary))
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(Color.brand))
             }
+            .buttonStyle(PressableCardStyle())
             .accessibilityLabel(Text("Keep"))
 
             Spacer()
@@ -38,7 +39,7 @@ struct BottomNavigationView: View {
             selectedTab = tab
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 20))
+                .font(.system(size: 20, weight: selectedTab == tab ? .semibold : .regular))
                 .foregroundStyle(selectedTab == tab ? Color.primary : Color.secondary)
                 .frame(width: 44, height: 44)
         }

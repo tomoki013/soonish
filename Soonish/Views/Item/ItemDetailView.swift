@@ -15,30 +15,39 @@ struct ItemDetailView: View {
         categories.first { $0.id == item.categoryId }
     }
 
-    private var feelingLabel: String {
-        WantFeeling(rawValue: item.feeling)?.label ?? item.feeling
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(item.title)
                     .font(.title2.weight(.semibold))
 
-                VStack(alignment: .leading, spacing: 4) {
-                    if let category {
-                        Text(verbatim: "\(category.name) · \(feelingLabel)")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(feelingLabel)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        if let category {
+                            chip(
+                                icon: category.iconId,
+                                text: category.name,
+                                tint: ShelfColor.accent(for: category.colorId),
+                                fill: ShelfColor.color(for: category.colorId).opacity(0.45)
+                            )
+                        }
+
+                        let timing = WantTiming.from(item.feeling)
+                        chip(
+                            icon: timing.icon,
+                            text: timing.label,
+                            tint: timing.tint,
+                            fill: timing.tint.opacity(0.12)
+                        )
                     }
 
                     Text("Kept on \(item.createdAt.formatted(date: .numeric, time: .omitted))")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
+                }
+
+                if !item.reason.isEmpty {
+                    reasonBlock
                 }
 
                 if !item.memo.isEmpty {
@@ -59,11 +68,11 @@ struct ItemDetailView: View {
                 }
 
                 if !item.urlString.isEmpty {
-                    linkSection(title: "URL", urlString: item.urlString)
+                    linkSection(title: "URL", icon: "link", urlString: item.urlString)
                 }
 
                 if !item.mapUrlString.isEmpty {
-                    linkSection(title: "Google Maps link", urlString: item.mapUrlString)
+                    linkSection(title: "Google Maps", icon: "mappin.and.ellipse", urlString: item.mapUrlString)
                 }
 
                 if item.status == WantStatus.active.rawValue {
@@ -120,15 +129,19 @@ struct ItemDetailView: View {
     private var activeActions: some View {
         VStack(spacing: 16) {
             Button(action: markDone) {
-                Text("Did it")
-                    .font(.body.weight(.medium))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Color.primary.opacity(0.85))
-                    )
-                    .foregroundStyle(Color(.systemBackground))
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text("Did it")
+                        .font(.body.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.brand)
+                )
+                .foregroundStyle(.white)
             }
             .buttonStyle(PressableCardStyle())
 
@@ -160,11 +173,55 @@ struct ItemDetailView: View {
         .padding(.top, 8)
     }
 
-    private func linkSection(title: LocalizedStringKey, urlString: String) -> some View {
+    /// The saved "why" — shown big, because this is what the future
+    /// reader actually needs to feel like going.
+    private var reasonBlock: some View {
+        let accent = category.map { ShelfColor.accent(for: $0.colorId) }
+            ?? Color(red: 0.90, green: 0.36, blue: 0.55)
+        let fill = category.map { ShelfColor.color(for: $0.colorId) }
+            ?? ShelfColor.rose.color
+
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Why?")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(accent)
+
+            Text(item.reason)
+                .font(.body)
+                .foregroundStyle(Color.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(fill.opacity(0.3))
+        )
+    }
+
+    private func chip(icon: String, text: String, tint: Color, fill: Color) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+            Text(text)
+                .font(.caption.weight(.semibold))
+        }
+        .foregroundStyle(tint)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(fill))
+    }
+
+    private func linkSection(title: String, icon: String, urlString: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Label {
+                // Brand and protocol names need no translation.
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
 
             if let url = URL(string: urlString) {
                 Link(urlString, destination: url)
@@ -185,6 +242,7 @@ struct ItemDetailView: View {
         item.doneAt = .now
         item.updatedAt = .now
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 

@@ -5,6 +5,8 @@ import SwiftData
 final class WantItem {
     var id: UUID
     var title: String
+    /// Why this caught your eye — the hook for rediscovery later.
+    var reason: String = ""
     var memo: String
     var categoryId: UUID?
     var status: String
@@ -18,6 +20,7 @@ final class WantItem {
     init(
         id: UUID = UUID(),
         title: String,
+        reason: String = "",
         memo: String = "",
         categoryId: UUID? = nil,
         status: String = "active",
@@ -30,6 +33,7 @@ final class WantItem {
     ) {
         self.id = id
         self.title = title
+        self.reason = reason
         self.memo = memo
         self.categoryId = categoryId
         self.status = status

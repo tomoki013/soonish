@@ -2,33 +2,50 @@
 
 やりたいことを残す、ローカル保存の小さな棚アプリ（iOS / SwiftUI / SwiftData）。
 
-設計書: `soonish_design_spec_wireframes.md`（v0.1 Draft）に準拠。
+核となる考え方は **「管理ではなく、忘れていた興味との再会」**。保存は最速で、理由を一言だけ残し、あとはアプリが日替わりで候補を返してくれる。
+
+設計書: `soonish_design_spec_wireframes.md`（v0.1 Draft）をベースに、v1.2 で「再会」中心に再設計。
+
+## 体験の柱（v1.2）
+
+1. **サッと保存** — テキストやURLを貼るだけ。リンクは自動で分離され、ページタイトルも自動取得（`LinkPreviewService`）。Google Mapsリンクは貼るだけでMaps欄へ。**共有シート対応**（`SoonishShare` 拡張）: SafariやSNSから共有するだけで同じ棚に保存される（App Group 共有の SwiftData ストア）
+2. **「なんで気になった？」** — メモではなく理由として残す。定型チップ（美味しそう / 雰囲気が良さそう / おすすめされた…）＋自由入力。カード・詳細・再会カードすべてで理由が主役
+3. **ゆるい分類** — 「近いうち ⚡ / いつか 🌙 / 季節もの 🍃」の3つだけ。細かいタグ管理はさせない
+4. **再会** — ホーム最上部に「今日、これどう？」。日替わりで最大3件を再表示（`RediscoveryService`、日付シードの決定論的抽選で、古く眠っているものほど出やすい）
+5. **状態変更** — やった 🎉 / しまう（もう興味ない）/ 棚に戻す
+6. **初回オンボーディング** — 4ページのスワイプ式。各ページに実際のUIを模したミニイラスト（共有シートで選ぶ→フォームに入力／理由チップ／今日これどう？カードと棚グリッド／やった・しまうボタン）＋一言説明＋ページドット（`GuideIllustrations`はSF Symbols・角丸・カプセルだけで描いた素朴なワイヤーフレーム調、写真もグラデも使わない）。設定の「使い方」からいつでも同じ内容を再確認できる（`hasSeenOnboarding`、`AppGuideContent`を共用）
+7. **規約・ポリシー** — 利用規約とプライバシーポリシーの全文をアプリ内で表示（10言語）。Web版は soonish.tmkch.io/terms・/privacy
 
 ## 構成
 
 - **UI:** SwiftUI（iOS 17+）
 - **保存:** SwiftData（端末内のみ、サーバー送信なし）
-- **ローカライズ:** String Catalog（英語デフォルト / 日本語）
+- **ローカライズ:** String Catalog（英語デフォルト + 日本語 / 簡体字中国語 / 繁体字中国語 / 韓国語 / スペイン語 / フランス語 / ドイツ語 / ブラジルポルトガル語 / イタリア語）。個数・URL・ブランド名はアイコン＋そのまま表記にして翻訳対象を削減
 - **バックアップ:** JSON 書き出し / 追加読み込み
 
 ```
 Soonish/
-  App/           SoonishApp, RootView（起動画面 → メイン切替）
-  Models/        WantItem, ShelfCategory, WantStatus, WantFeeling, ShelfColor
+  App/           SoonishApp（外観モード適用）, RootView（起動画面 → メイン切替）
+  Models/        WantItem（reason付き）, ShelfCategory（icon付き）, WantStatus, WantTiming, ShelfColor
   Views/
     Launch/      毎回表示する起動画面（0.9秒フェード）
-    Shelf/       棚一覧（2カラムカード + 棚板ライン + 最近のこしたもの）
-    Add/         のこすシート（棚チップ / 気になる度 / URL / Mapsリンク）
+    Onboarding/  初回説明（4ページ・イラスト付き）と設定内「使い方」で共用するガイド文言・イラスト
+    Shelf/       ホーム（今日これどう？の1枚ページング + 棚タイル + やった/しまったリンク）
+    Add/         のこすシート（リンク自動分離 / なんで？チップ / いつごろ？ / 棚チップ）
     Category/    棚の中身（背景にカテゴリ色をうっすら）
-    ShelfEdit/   棚の追加・名前変更・色変更・並び替え・削除
-    Item/        アイテムカード / 詳細 / 編集
-    Find/        さがす（タイトル・メモ・URL・棚名の単純検索）
-    Library/     やったもの / しまったもの
-    Settings/    設定・バックアップ・プライバシー
-  Components/    下部固定ナビ、空状態、控えめグラス
-  Services/      初期棚シード、JSONバックアップ、Google Mapsリンク検証
+    ShelfEdit/   棚の追加・名前変更・色・アイコン・並び替え・削除
+    Item/        アイテムカード / 詳細（なんで？を大きく表示）/ 編集
+    Find/        さがす（自動フォーカス、タイトル・理由・メモ・URL・棚名の検索）
+    Library/     やったもの（お祝いヘッダー付き）/ しまったもの
+    Settings/    設定（外観・言語・バックアップ・規約/ポリシー）
+  Components/    下部固定ナビ、空状態、控えめグラス、のこしましたトースト
+  Services/      初期棚シード、再会抽選、リンクタイトル取得、JSONバックアップ、
+                 Google Mapsリンク検証、デモデータ（DEBUGのみ）
   Localization/  Localizable.xcstrings
+SoonishShare/    共有シート拡張（Models/pickers/Localization を共用）
 ```
+
+データは App Group（`group.com.soonish.app`）内の SwiftData ストアに保存され、本体と共有拡張で共通。
 
 ## Xcode プロジェクトの生成（Mac で実行）
 
@@ -50,13 +67,22 @@ XcodeGen を使わない場合は、Xcode で新規 iOS App（SwiftUI / SwiftDat
 - Google Mapsリンク欄は `google.com/maps` / `maps.google.com` / `maps.app.goo.gl` のみ受け付け、それ以外は「Google Mapsのリンクだけ入れられます。」を表示（§9.2）
 - バックアップは `soonish-backup-YYYY-MM-DD.json`、読み込みは追加インポートで既存IDはスキップ（§21）
 - 色は `colorId` 経由で解決し、将来のダークモード対応に備えてハードコードしない（§25.2）
-- ダークモード切替UI・通知・Widget・Share Extension・AIは v1 スコープ外（§2.4）
+- 通知・Widget・AIは現時点でスコープ外（§2.4）。ダークモード切替と Share Extension はその後のリワークで実装済み
 
 ## 追加実装（v1スコープ外だが体験を変えないもの）
 
 - **システム追従のダークモード**（§27.4）: 切替UIは方針どおり出さず、`ShelfColor` がライト/ダークで色を出し分け。その他はシステムカラーで自動対応
 - **棚別の空状態文言**（§22.3）: 初期名のままの棚にはその棚専用の文言、名前を変えた棚・自作の棚には共通文言
 - **「のこしました」トースト**（§13.2 で任意扱い）: 保存後に下部へ静かにフェード表示（約1.4秒、音・バウンドなし）
+
+## UI/UX 刷新（v1.1）
+
+- 棚カードは色グラデ＋アイコン＋大きめの数字のタイル。各棚は `iconId` を持ち、棚編集でアイコンも選べる（既存データにはシード名からバックフィル）
+- 棚画面に「やったもの / しまったもの」カードを常設。完了の振り返りに1タップで届く
+- アイテムカードに棚色のアクセントバーと気になる度アイコン（いつか=月 / そのうち=葉 / かなり=炎 / 今すぐ=稲妻）
+- さがすタブを開くと検索欄に自動フォーカスしてキーボードが開く。のこすシートもタイトル欄に自動フォーカス
+- 下部ナビの＋はグラデーションの主役ボタン。「やった」は緑グラデ＋成功ハプティクス
+- DEBUG限定の起動引数: `-demoData`（サンプル投入）、`-tabFind` / `-openAdd` / `-routeDone` / `-routeItem` / `-routeCategory` / `-routeSettings` / `-routePrivacy` / `-routeHowTo`（スクリーンショット用の画面直行）、`-onboardingPage N`（オンボーディングの指定ページへ）。`-hasSeenOnboarding YES` でオンボーディングを飛ばせる
 
 ## 設計書からの意図的な簡略化
 

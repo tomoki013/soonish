@@ -13,6 +13,8 @@ struct BackupCategory: Codable {
     var id: UUID
     var name: String
     var colorId: String
+    // Optional so backups from before icons existed still import.
+    var iconId: String?
     var sortOrder: Int
     var isSystem: Bool
     var createdAt: Date
@@ -22,6 +24,8 @@ struct BackupCategory: Codable {
 struct BackupItem: Codable {
     var id: UUID
     var title: String
+    // Optional so backups from before reasons existed still import.
+    var reason: String?
     var memo: String
     var categoryId: UUID?
     var status: String
@@ -55,13 +59,13 @@ enum BackupService {
             categories: categories.map {
                 BackupCategory(
                     id: $0.id, name: $0.name, colorId: $0.colorId,
-                    sortOrder: $0.sortOrder, isSystem: $0.isSystem,
+                    iconId: $0.iconId, sortOrder: $0.sortOrder, isSystem: $0.isSystem,
                     createdAt: $0.createdAt, updatedAt: $0.updatedAt
                 )
             },
             items: items.map {
                 BackupItem(
-                    id: $0.id, title: $0.title, memo: $0.memo,
+                    id: $0.id, title: $0.title, reason: $0.reason, memo: $0.memo,
                     categoryId: $0.categoryId, status: $0.status,
                     feeling: $0.feeling, urlString: $0.urlString,
                     mapUrlString: $0.mapUrlString, createdAt: $0.createdAt,
@@ -95,7 +99,7 @@ enum BackupService {
             if category.isSystem { continue }
             context.insert(ShelfCategory(
                 id: category.id, name: category.name, colorId: category.colorId,
-                sortOrder: sortOrder, isSystem: false,
+                iconId: category.iconId ?? "star", sortOrder: sortOrder, isSystem: false,
                 createdAt: category.createdAt, updatedAt: category.updatedAt
             ))
             sortOrder += 1
@@ -108,10 +112,11 @@ enum BackupService {
                 knownCategoryIds.contains($0) ? $0 : nil
             }
             context.insert(WantItem(
-                id: item.id, title: item.title, memo: item.memo,
-                categoryId: categoryId, status: item.status, feeling: item.feeling,
-                urlString: item.urlString, mapUrlString: item.mapUrlString,
-                createdAt: item.createdAt, updatedAt: item.updatedAt, doneAt: item.doneAt
+                id: item.id, title: item.title, reason: item.reason ?? "",
+                memo: item.memo, categoryId: categoryId, status: item.status,
+                feeling: item.feeling, urlString: item.urlString,
+                mapUrlString: item.mapUrlString, createdAt: item.createdAt,
+                updatedAt: item.updatedAt, doneAt: item.doneAt
             ))
         }
 

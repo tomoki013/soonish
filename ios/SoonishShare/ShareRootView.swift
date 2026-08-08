@@ -7,6 +7,9 @@ import SoonishUI
 
  **保存はこの画面が出た時点で成立している。** ここでの入力はすべて任意で、
  何も触らず閉じても保存は残る(Brief の「必須文字入力ゼロ」)。
+
+ だから画面の主役は「保存できたこと」で、メモも intent も脇役として置く。
+ 下に大きな「保存」ボタンを置くと、押さないと保存されないように見えてしまう。
  */
 struct ShareRootView: View {
     let model: ShareModel
@@ -15,49 +18,27 @@ struct ShareRootView: View {
 
     @State private var note = ""
     @State private var selectedIntent: Intent?
+    @FocusState private var noteFocused: Bool
 
     private var payload: SharePayload { model.payload }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SoonishSpacing.lg) {
+        VStack(spacing: 0) {
             header
-            preview
 
-            VStack(alignment: .leading, spacing: SoonishSpacing.sm) {
-                Text("メモを追加(任意)")
-                    .font(SoonishFont.cardTitle)
-                    .foregroundStyle(SoonishColor.textPrimary)
-                TextField("メモがあると、あとで相談しやすくなります", text: $note, axis: .vertical)
-                    .font(SoonishFont.body)
-                    .lineLimit(2...4)
-                    .padding(SoonishSpacing.md)
-                    .background(SoonishColor.surfaceMuted, in: .rect(cornerRadius: SoonishRadius.card))
+            ScrollView {
+                VStack(alignment: .leading, spacing: SoonishSpacing.lg) {
+                    savedBanner
+                    preview
+                    if !isFailed {
+                        noteField
+                        intentField
+                    }
+                }
+                .padding(SoonishSpacing.lg)
             }
-
-            VStack(alignment: .leading, spacing: SoonishSpacing.sm) {
-                Text("コンテキスト(任意)")
-                    .font(SoonishFont.cardTitle)
-                    .foregroundStyle(SoonishColor.textPrimary)
-                intentChips
-            }
-
-            Spacer(minLength: 0)
-
-            Button {
-                onFinish(note, selectedIntent)
-            } label: {
-                Label(saveButtonTitle, systemImage: "leaf")
-                    .font(SoonishFont.cardTitle)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, SoonishSpacing.md)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(SoonishColor.accent)
-            .disabled(isFailed)
-
-            statusLine
+            .scrollDismissesKeyboard(.interactively)
         }
-        .padding(SoonishSpacing.lg)
         .background(SoonishColor.background)
     }
 
@@ -66,50 +47,62 @@ struct ShareRootView: View {
         return false
     }
 
-    private var saveButtonTitle: String {
-        isFailed ? "保存できませんでした" : "Soonish に保存"
-    }
-
-    /// 保存の結果を正直に出す。失敗しているのに「保存しました」と言わない
-    @ViewBuilder
-    private var statusLine: some View {
-        switch model.state {
-        case .saving, .saved:
-            Text("保存すると、あとで相談しやすくなります")
-                .font(SoonishFont.caption)
-                .foregroundStyle(SoonishColor.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-        case let .failed(message):
-            Text("保存できませんでした: \(message)")
-                .font(SoonishFont.caption)
-                .foregroundStyle(SoonishColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
-        }
-    }
+    // MARK: - 上部
 
     private var header: some View {
         HStack {
             DismissButton("キャンセル", action: onCancel)
             Spacer()
-            if case .failed = model.state {
-                // 保存できていないのに「保存」を出さない
-                EmptyView()
+            Text("Soonish")
+                .font(SoonishFont.cardTitle)
+                .foregroundStyle(SoonishColor.textPrimary)
+            Spacer()
+            if isFailed {
+                // 保存できていないのに「決定」を出さない
+                Color.clear.frame(width: 24, height: 24)
             } else {
-                ConfirmButton("保存") { onFinish(note, selectedIntent) }
+                ConfirmButton("閉じる") { onFinish(note, selectedIntent) }
+            }
+        }
+        .padding(.horizontal, SoonishSpacing.lg)
+        .padding(.vertical, SoonishSpacing.md)
+        .background(SoonishColor.surface)
+    }
+
+    /// 「もう保存されている」ことを最初に伝える。ここが体験の芯(§3.4)
+    @ViewBuilder
+    private var savedBanner: some View {
+        switch model.state {
+        case .saving:
+            Label("保存しています…", systemImage: "ellipsis.circle")
+                .font(SoonishFont.cardTitle)
+                .foregroundStyle(SoonishColor.textSecondary)
+        case .saved:
+            Label("保存しました", systemImage: "checkmark.circle.fill")
+                .font(SoonishFont.cardTitle)
+                .foregroundStyle(SoonishColor.accentDeep)
+        case let .failed(message):
+            VStack(alignment: .leading, spacing: SoonishSpacing.xs) {
+                Label("保存できませんでした", systemImage: "exclamationmark.triangle")
+                    .font(SoonishFont.cardTitle)
+                    .foregroundStyle(SoonishColor.textPrimary)
+                Text(message)
+                    .font(SoonishFont.caption)
+                    .foregroundStyle(SoonishColor.textSecondary)
+                    .textSelection(.enabled)
             }
         }
     }
 
-    /// 何を保存しようとしているかを見せる。取得済みの情報だけで描く(通信しない)
+    /// 何を保存したかを見せる。取得済みの情報だけで描く(通信しない)
     private var preview: some View {
         HStack(alignment: .top, spacing: SoonishSpacing.md) {
             RoundedRectangle(cornerRadius: SoonishRadius.card - 4)
                 .fill(SoonishColor.sageSoft)
-                .frame(width: 56, height: 56)
+                .frame(width: 44, height: 44)
                 .overlay { Image(systemName: "leaf").foregroundStyle(SoonishColor.accent) }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 // 読み込みが終わるまでは内容が空。ここで待たないのが要
                 Text(payload.displayTitle ?? "読み込んでいます…")
                     .font(SoonishFont.cardTitle)
@@ -122,6 +115,7 @@ struct ShareRootView: View {
                     Text(host)
                         .font(SoonishFont.caption)
                         .foregroundStyle(SoonishColor.textSecondary)
+                        .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -129,17 +123,88 @@ struct ShareRootView: View {
         .soonishCard(padding: SoonishSpacing.md)
     }
 
-    private var intentChips: some View {
-        // 種類に応じた候補を出す(設計書 §6)。選ばなくてよい
-        HStack(spacing: SoonishSpacing.sm) {
-            ForEach(payload.inferredType.intentCandidates, id: \.self) { intent in
-                Button {
-                    selectedIntent = (selectedIntent == intent) ? nil : intent
-                } label: {
-                    IntentChip(intent.label, isSelected: selectedIntent == intent)
+    // MARK: - 任意入力
+
+    private var noteField: some View {
+        VStack(alignment: .leading, spacing: SoonishSpacing.sm) {
+            Text("メモ(任意)")
+                .font(SoonishFont.caption)
+                .foregroundStyle(SoonishColor.textSecondary)
+
+            TextField("あとで相談しやすくなります", text: $note, axis: .vertical)
+                .font(SoonishFont.body)
+                .lineLimit(1...3)
+                .focused($noteFocused)
+                .padding(SoonishSpacing.md)
+                .background(SoonishColor.surfaceMuted, in: .rect(cornerRadius: SoonishRadius.card))
+        }
+    }
+
+    private var intentField: some View {
+        VStack(alignment: .leading, spacing: SoonishSpacing.sm) {
+            Text("あとで何に使う?(任意)")
+                .font(SoonishFont.caption)
+                .foregroundStyle(SoonishColor.textSecondary)
+
+            // 折り返す。横に並べきれない端末で見切れないように
+            FlowLayout(spacing: SoonishSpacing.sm) {
+                ForEach(payload.inferredType.intentCandidates, id: \.self) { intent in
+                    Button {
+                        selectedIntent = (selectedIntent == intent) ? nil : intent
+                    } label: {
+                        IntentChip(intent.label, isSelected: selectedIntent == intent)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selectedIntent == intent ? [.isSelected] : [])
                 }
-                .buttonStyle(.plain)
             }
+        }
+    }
+}
+
+/// チップを折り返して並べる。`HStack` だと端末幅を超えたときに見切れる
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x + size.width > width, x > 0 {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: width, height: y + rowHeight)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX, x > bounds.minX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }

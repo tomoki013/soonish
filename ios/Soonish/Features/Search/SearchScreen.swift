@@ -6,6 +6,7 @@ import SoonishUI
 /// 検索(設計書 §8)。自然文のまま投げる。フィルタチップはモック準拠
 struct SearchScreen: View {
     @Environment(SoonishEnvironment.self) private var environment
+    @State private var showingProfile = false
     @Query private var localItems: [StoredItem]
 
     @State private var query = ""
@@ -63,6 +64,10 @@ struct SearchScreen: View {
             }
             .background(SoonishColor.background)
             .navigationTitle("検索")
+            .toolbar { ProfileToolbarButton(isPresented: $showingProfile) }
+            .sheet(isPresented: $showingProfile) {
+                NavigationStack { ProfileScreen() }
+            }
             .searchable(text: $query, prompt: "次の旅行に行きたい場所")
             // 入力に追従して検索する。日本語入力では Enter が変換の確定に使われ、
             // 送信に 2 回押させることになるため、明示的な送信操作を求めない

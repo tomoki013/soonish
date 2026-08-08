@@ -6,6 +6,7 @@ import SoonishUI
 /// ライブラリ(設計書 §3.2)。コレクションと「すべての保存」
 struct LibraryScreen: View {
     @Environment(SoonishEnvironment.self) private var environment
+    @State private var showingProfile = false
 
     @Query(sort: \StoredCollection.sortOrder) private var collections: [StoredCollection]
     @Query(
@@ -74,6 +75,10 @@ struct LibraryScreen: View {
             }
             .background(SoonishColor.background)
             .navigationTitle("ライブラリ")
+            .toolbar { ProfileToolbarButton(isPresented: $showingProfile) }
+            .sheet(isPresented: $showingProfile) {
+                NavigationStack { ProfileScreen() }
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("コレクションを作る", systemImage: "plus") {

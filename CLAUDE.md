@@ -61,7 +61,9 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
   「Cloudflare だけ」にはならない。アップロードは `S3BlobStore` で R2 に置く。
 - iOS のバンドル ID は **`io.tmkch.soonish`**(`com.soonish.app` は他所が取得済みで登録できない)。
   App Group は `group.io.tmkch.soonish`。Team は `7GU925RQ99`。
-- iOS: Swift 6 / SwiftUI / iOS 26+、**Liquid Glass はシステムコンポーネント優先**(タブバー・ナビバー・検索バーを自作しない)。タブは4つ: ホーム / ライブラリ / 検索 / プロフィール。
+- iOS: Swift 6 / SwiftUI / iOS 26+、**Liquid Glass はシステムコンポーネント優先**(タブバー・ナビバー・検索バーを自作しない)。
+  タブは **3 つ(ホーム / ライブラリ / 検索)+ 右上のプロフィール**(2026-08-09 変更。§3.2)。
+  検索は `Tab(role: .search)`。
 - MCP: ステートレスコア + プロトコル世代折衝。**ChatGPT 向けの DCR と `search`/`fetch` エイリアスは削除禁止**(消すと ChatGPT から繋がらなくなる)。
 - Gemini 個人アプリは接続不可のまま出荷(feature flag off)。
 - AI 推定値(derived_contexts)とユーザー入力(note/intent 等)はデータモデル・API 表現の両方で分離。混ぜない。
@@ -96,6 +98,11 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
   `URL` / `String` / `Data` のどれで返すかが違う。`as? URL` だけで見ていたため、
   Google マップからの共有が空になり、**空のまま保存されて誰にも見えず消えた**。
   取れなかったら保存せず、その場で失敗を伝える。
+- **`aspectRatio(.fill)` に高さだけ与えない。** 画像の実寸に応じてビューの横幅が広がり、
+  画面がはみ出す。`clipShape` は見た目を切るだけでレイアウトは縮まない。
+  `Color.clear` に固定サイズを与えて `overlay` に画像を置き、`clipped()` する。
+- **Xcode を開いたまま `xcodegen generate` しない。** プロジェクトを丸ごと書き直すので、
+  Xcode が古い状態を掴んだままビルドが壊れる。閉じてから生成する。
 - **拡張の UI は何も待たずに描く。** 添付の読み込み(`loadItem`)や保存を await してから
   画面を組み立てると、返ってこない提供元でシートが固まる。内容は後追いで埋める。
 - シートの「閉じる/決める」は**バツとチェックで統一**(`DismissButton` / `ConfirmButton`)。

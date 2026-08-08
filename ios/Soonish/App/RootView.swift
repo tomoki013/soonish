@@ -2,9 +2,15 @@ import SwiftUI
 import SoonishCore
 import SoonishUI
 
-/// タブは 4 つで確定(設計書 §3.2)。順序はモック準拠。
+/**
+ タブは 3 つ + 右上のプロフィール(設計書 §3.2、2026-08-09 変更)。
+
+ 設定は「たまに開くもの」で常時タブを 1 枠使う価値が無いので、
+ 保存物を見る導線に枠を寄せた。検索は `Tab(role: .search)` にして
+ システムの作法に合わせる(§3.5「Liquid Glass はシステムコンポーネント優先」)。
+ */
 enum SoonishTab: Hashable {
-    case home, library, search, profile
+    case home, library, search
 }
 
 struct RootView: View {
@@ -41,19 +47,35 @@ struct RootView: View {
             Tab("ライブラリ", systemImage: "book", value: SoonishTab.library) {
                 LibraryScreen()
             }
-            // モックでは検索は 3 番目の通常タブ。iOS の Tab(role: .search) は
-            // 末尾に配置されてしまうため、モックの並びを優先して通常タブで宣言する
-            // (設計書 §3.5 の但し書き)。
-            Tab("検索", systemImage: "magnifyingglass", value: SoonishTab.search) {
+            // role: .search にすると末尾に置かれ、タブバーの見た目も
+            // 検索に最適化される。自作せずシステムに任せる
+            Tab(value: SoonishTab.search, role: .search) {
                 SearchScreen()
-            }
-            Tab("プロフィール", systemImage: "person", value: SoonishTab.profile) {
-                ProfileScreen()
             }
         }
         .tint(SoonishColor.accent)
         // 保存物のブラウズが主目的なので、スクロール時はタブバーを畳んで画面を広く使う
         .tabBarMinimizeBehavior(.onScrollDown)
+    }
+}
+
+/**
+ 各画面の右上に置くプロフィールの入口。
+
+ タブを 1 枠使わずに、どの画面からも同じ位置で開けるようにする。
+ */
+struct ProfileToolbarButton: ToolbarContent {
+    @Binding var isPresented: Bool
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { isPresented = true } label: {
+                Image(systemName: "person.crop.circle")
+                    .font(.title3)
+            }
+            .tint(SoonishColor.accent)
+            .accessibilityLabel("プロフィール")
+        }
     }
 }
 

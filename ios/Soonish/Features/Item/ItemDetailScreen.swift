@@ -80,15 +80,21 @@ struct ItemDetailScreen: View {
     @ViewBuilder
     private var hero: some View {
         if let image = item.displayImage, let url = URL(string: image) {
-            AsyncImage(url: url) { phase in
-                if case let .success(image) = phase {
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    SoonishColor.surfaceMuted
+            // 画像は overlay に置く。直に置くと横幅が画像の実寸に引きずられる
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .overlay {
+                    AsyncImage(url: url) { phase in
+                        if case let .success(image) = phase {
+                            image.resizable().scaledToFill()
+                        } else {
+                            SoonishColor.surfaceMuted
+                        }
+                    }
                 }
-            }
-            .frame(height: 220)
-            .clipShape(.rect(cornerRadius: SoonishRadius.card))
+                .clipped()
+                .clipShape(.rect(cornerRadius: SoonishRadius.card))
         }
     }
 

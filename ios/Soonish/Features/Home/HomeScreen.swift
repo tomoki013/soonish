@@ -6,6 +6,7 @@ import SoonishUI
 /// ホーム。「保存したものをもとに相談」/ 最近の保存 / おすすめの再発見(設計書 §3.2)。
 struct HomeScreen: View {
     @Environment(SoonishEnvironment.self) private var environment
+    @State private var showingProfile = false
 
     /// SwiftData を直接見るので、保存した瞬間に画面へ反映される
     @Query(
@@ -61,6 +62,10 @@ struct HomeScreen: View {
             }
             .background(SoonishColor.background)
             .navigationTitle("Soonish")
+            .toolbar { ProfileToolbarButton(isPresented: $showingProfile) }
+            .sheet(isPresented: $showingProfile) {
+                NavigationStack { ProfileScreen() }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { _ = try? await environment.sync.sync() }
             .sheet(isPresented: $showingAIPicker) {
@@ -139,14 +144,22 @@ struct SavedItemCard: View {
     @ViewBuilder
     private var thumbnail: some View {
         if let image = item.displayImage, let url = URL(string: image) {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case let .success(image): image.resizable().aspectRatio(contentMode: .fill)
-                default: placeholder
+            // **画像を overlay に置く。** aspectRatio(.fill) を直に置くと、
+            // 画像の実寸に応じてビューの横幅が広がり、画面がはみ出す。
+            // clipShape は見た目を切るだけでレイアウトは縮まない
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 96)
+                .overlay {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case let .success(image): image.resizable().scaledToFill()
+                        default: placeholder
+                        }
+                    }
                 }
-            }
-            .frame(height: 96)
-            .clipShape(.rect(cornerRadius: SoonishRadius.card - 4))
+                .clipped()
+                .clipShape(.rect(cornerRadius: SoonishRadius.card - 4))
         } else {
             placeholder.frame(height: 96)
         }

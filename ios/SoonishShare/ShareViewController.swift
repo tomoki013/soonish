@@ -70,6 +70,9 @@ final class ShareViewController: UIViewController {
     private static func extractPayload(from attachments: Attachments) async -> SharePayload {
         var payload = SharePayload()
         payload.title = attachments.title
+        // 取れなかったときに「何が届いていたのか」を見せるために控える。
+        // これが無いと、共有元ごとの差を推測でしか追えない
+        payload.offeredTypes = attachments.providers.flatMap(\.registeredTypeIdentifiers)
 
         for provider in attachments.providers {
             for type in candidateTypes where provider.hasItemConformingToTypeIdentifier(type) {
@@ -159,6 +162,8 @@ struct SharePayload: Sendable {
     var url: URL?
     var text: String?
     var title: String?
+    /// 共有元が提示した型。取り出せなかったときの手がかりとして残す
+    var offeredTypes: [String] = []
 
     /// 表示用のタイトル。無ければ URL、それも無ければテキストの先頭
     var displayTitle: String? {

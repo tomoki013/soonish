@@ -7,6 +7,8 @@ import SoonishUI
 ///
 /// M0 は行の骨格のみ。遷移先は各マイルストーンで実装する。
 struct ProfileScreen: View {
+    /// シートとして開かれたときだけ閉じるボタンを出す
+    @Environment(\.dismiss) private var dismiss
     @Environment(SoonishEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingAIPicker = false
@@ -21,8 +23,9 @@ struct ProfileScreen: View {
     @State private var deviceAIReason: String? = OnDeviceEnricher.unavailableReason
 
     var body: some View {
-        NavigationStack {
-            List {
+        // 呼び出し側(各タブの右上)が NavigationStack を用意する。
+        // ここで二重に持つと、タイトルとツールバーが二段になる
+        List {
                 Section {
                     NavigationLink {
                         AccountScreen()
@@ -85,14 +88,18 @@ struct ProfileScreen: View {
             }
             .scrollContentBackground(.hidden)
             .background(SoonishColor.background)
-            .navigationTitle("プロフィール")
+        .navigationTitle("プロフィール")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                DismissButton { dismiss() }
+            }
+        }
             .sheet(isPresented: $showingAIPicker) { AIPickerSheet() }
             .onChange(of: scenePhase) { _, phase in
                 // 設定アプリから戻ってきた直後に効かせる
                 if phase == .active { refreshDeviceAI() }
             }
             .refreshable { refreshDeviceAI() }
-        }
     }
 
     /**

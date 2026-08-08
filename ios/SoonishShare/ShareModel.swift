@@ -42,7 +42,11 @@ final class ShareModel {
         // それを Outbox に積むと、UI は「保存した」と言ったまま裏で消える
         // (Google マップからの共有で実際に起きた)。ここで正直に止める。
         guard payload.url != nil || payload.text != nil || payload.title != nil else {
-            state = .failed("共有された内容を読み取れませんでした")
+            // 何が届いていたかを添える。これが無いと原因を追えない
+            let types = payload.offeredTypes.isEmpty
+                ? "(何も届いていません)"
+                : payload.offeredTypes.joined(separator: ", ")
+            state = .failed("共有された内容を読み取れませんでした\n受け取った形式: \(types)")
             return
         }
 

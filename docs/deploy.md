@@ -82,6 +82,30 @@ fly deploy server/docker/postgres --config fly.toml --app soonish-db
 
 **外に公開しない。** Fly の内部ネットワーク(`.internal`)からだけ届けばよい。
 
+起動を確認する:
+
+```bash
+fly status --app soonish-db
+```
+
+`STATE` が `stopped` のままなら、**手で起動する**。一度でも起動に失敗すると
+`max restart count of 10` に達してマシンが停止し、その後 `fly deploy` しても
+**再起動されない**(実際に踏んだ):
+
+```bash
+fly machine start <マシンID> --app soonish-db
+```
+
+拡張が入ったことまで確認しておく。ここが Soonish の土台なので、
+あとで検索が効かないと分かるより先に見ておく:
+
+```bash
+fly ssh console --app soonish-db \
+  --command "psql -U soonish -d soonish -c 'select extname, extversion from pg_extension'"
+```
+
+`pgroonga` と `vector` が並べば成功。
+
 ---
 
 ## 2. R2 のバケットを作る
@@ -205,5 +229,7 @@ MCP の URL は `https://soonish.fly.dev/mcp`。
   名前を目で確認する。DB なら「パスワード未設定」で起動に失敗し、
   smoke check が落ちて `machine not found` という原因の見えないエラーになる(実際に踏んだ)。
 - **パスワードに base64 を使わない。** `+` `/` `=` が `DATABASE_URL` を壊す。`openssl rand -hex` を使う。
+- **起動に失敗したマシンは `fly deploy` では復活しない。** `max restart count` に達すると
+  停止したままになる。secret などを直したあとは `fly machine start` で明示的に起こす(実際に踏んだ)。
 - **DB のバックアップは自前。** Fly のボリュームスナップショットは既定で 5 日保持。
   `fly volumes snapshots list` で確認できる。足りなければ `pg_dump` を別途回す。

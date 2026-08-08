@@ -191,9 +191,20 @@ struct SharePayload: Sendable {
      ホストは最後の手段。
      */
     var displayTitle: String? {
+        titleForSave ?? url?.host()
+    }
+
+    /**
+     サーバーに送る題名。
+
+     **ホスト名は送らない。** 送ると `displayTitle` が埋まった扱いになり、
+     サーバーがメタデータから良い題名を入れようとしても上書きされない
+     (Google マップの保存物が `maps.app.goo.gl` のままになっていた)。
+     本物の題名が無いなら空のまま渡し、サーバーに任せる。
+     */
+    var titleForSave: String? {
         if let title, !title.isEmpty { return title }
-        if let line = meaningfulTextLine { return line }
-        return url?.host()
+        return meaningfulTextLine
     }
 
     /// テキストのうち、URL そのものではない最初の行

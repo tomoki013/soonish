@@ -13,6 +13,8 @@ import {
   MAX_IMPORT_ITEMS,
   extractMetadata,
   generatedBy,
+  isGenericTitle,
+  recoverTitle,
   parseArchive,
   safeFetch,
   UnsafeUrlError,
@@ -92,6 +94,13 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
       const response = await safeFetch(url);
       const metadata = extractMetadata(response.body, response.finalUrl);
 
+      // 提供元によっては HTML から題名が取れない(Google マップはどの地点でも
+      // 「Google Maps」を返す)。その場合だけ URL から地点名を拾う
+      const recovered = isGenericTitle(metadata.title)
+        ? recoverTitle(response.finalUrl, response.body)
+        : null;
+      const title = recovered ?? metadata.title;
+
       // canonical が判明したら dedupe キーを貼り直す。
       // 別 URL から同じページに到達していた場合、ここで初めて重複が分かる
       const canonical = metadata.canonicalUrl ?? response.finalUrl;
@@ -100,7 +109,7 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
 
       await items.update(itemId, {
         // ユーザーが自分で付けたタイトルは尊重する
-        ...(item.displayTitle ? {} : { displayTitle: metadata.title }),
+        ...(item.displayTitle ? {} : { displayTitle: title }),
         ...(normalized ? { canonicalUrl: normalized } : {}),
         ...(metadata.imageUrl ? { displayImage: metadata.imageUrl } : {}),
         ...(dedupeKey && !item.dedupeKey ? { dedupeKey } : {}),

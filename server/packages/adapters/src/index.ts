@@ -7,6 +7,12 @@ export {
 } from "./metadata/safe-fetch.js";
 export { extractMetadata, type PageMetadata } from "./metadata/extract.js";
 export {
+  googleMapsPlaceName,
+  googleMapsUrlInBody,
+  isGenericTitle,
+  recoverTitle,
+} from "./metadata/site-title.js";
+export {
   ClaudeEnrichmentProvider,
   ENRICH_PIPELINE_VERSION,
   StubEnrichmentProvider,

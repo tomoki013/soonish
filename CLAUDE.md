@@ -110,6 +110,9 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
   自前だと余白も字面もシステムと揃わず、アイコンだけが浮いて見える。
 - **共有シートは `UISheetPresentationController` に載せる**(全画面で埋めない)。
   iPhone 標準のシートと見え方を揃える。
+- **共有拡張からホスト名を題名として送らない。** 送るとサーバーの補完が
+  「ユーザーが付けた題名」と見なされ上書きされない(Google マップが
+  `maps.app.goo.gl` のままになっていた)。本物の題名が無ければ空で渡す。
 - **共有された値を 1 つ取れた時点で打ち切らない。** Google マップは「店名」と「URL」を
   別々に渡すので、URL で止めると店名を捨てる。題名も**ホストよりテキストを優先**する
   (`maps.app.goo.gl` が題名になり「情報が 0」に見えた)。

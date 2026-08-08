@@ -56,7 +56,7 @@ final class ShareModel {
                 id: itemId,
                 url: payload.url?.absoluteString,
                 text: payload.text,
-                title: payload.displayTitle,
+                title: payload.titleForSave,
                 source: SaveSource(method: .shareExt)
             )
             _ = try await outbox.enqueue(.save(request))

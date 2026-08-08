@@ -23,12 +23,15 @@ struct ShareRootView: View {
     private var payload: SharePayload { model.payload }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-
+        // **ヘッダーを自前で組まない。** HStack で並べると余白も字面もシステムと揃わず、
+        // バツとチェックだけが浮いて見える。ナビゲーションバーに任せる
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: SoonishSpacing.lg) {
-                    savedBanner
+                    // 開いた瞬間に「保存しました」と出すのはやめた。
+                    // 事実ではあるが、まだ何もしていないのに完了を告げられると
+                    // 操作が終わったのか分からなくなる。失敗したときだけ言う
+                    failureBanner
                     preview
                     if !isFailed {
                         noteField
@@ -38,8 +41,20 @@ struct ShareRootView: View {
                 .padding(SoonishSpacing.lg)
             }
             .scrollDismissesKeyboard(.interactively)
+            .background(SoonishColor.background)
+            .navigationTitle("Soonish")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    DismissButton("キャンセル", action: onCancel)
+                }
+                if !isFailed {
+                    ToolbarItem(placement: .confirmationAction) {
+                        ConfirmButton("完了") { onFinish(note, selectedIntent) }
+                    }
+                }
+            }
         }
-        .background(SoonishColor.background)
     }
 
     private var isFailed: Bool {
@@ -47,40 +62,12 @@ struct ShareRootView: View {
         return false
     }
 
-    // MARK: - 上部
-
-    private var header: some View {
-        HStack {
-            DismissButton("キャンセル", action: onCancel)
-            Spacer()
-            Text("Soonish")
-                .font(SoonishFont.cardTitle)
-                .foregroundStyle(SoonishColor.textPrimary)
-            Spacer()
-            if isFailed {
-                // 保存できていないのに「決定」を出さない
-                Color.clear.frame(width: 24, height: 24)
-            } else {
-                ConfirmButton("閉じる") { onFinish(note, selectedIntent) }
-            }
-        }
-        .padding(.horizontal, SoonishSpacing.lg)
-        .padding(.vertical, SoonishSpacing.md)
-        .background(SoonishColor.surface)
-    }
-
-    /// 「もう保存されている」ことを最初に伝える。ここが体験の芯(§3.4)
+    /// 失敗したときだけ出す。成功は黙って成立させる
     @ViewBuilder
-    private var savedBanner: some View {
+    private var failureBanner: some View {
         switch model.state {
-        case .saving:
-            Label("保存しています…", systemImage: "ellipsis.circle")
-                .font(SoonishFont.cardTitle)
-                .foregroundStyle(SoonishColor.textSecondary)
-        case .saved:
-            Label("保存しました", systemImage: "checkmark.circle.fill")
-                .font(SoonishFont.cardTitle)
-                .foregroundStyle(SoonishColor.accentDeep)
+        case .saving, .saved:
+            EmptyView()
         case let .failed(message):
             VStack(alignment: .leading, spacing: SoonishSpacing.xs) {
                 Label("保存できませんでした", systemImage: "exclamationmark.triangle")

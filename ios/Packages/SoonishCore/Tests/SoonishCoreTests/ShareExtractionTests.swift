@@ -16,6 +16,52 @@ private func firstURL(in text: String) -> URL? {
     return d.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))?.url
 }
 
+/// SharePayload.displayTitle と同じ規則。拡張のクラスは参照できないので写す
+private func displayTitle(title: String?, text: String?, url: URL?) -> String? {
+    if let title, !title.isEmpty { return title }
+    if let text {
+        let line = text.split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && URL(string: $0)?.scheme == nil }
+        if let line { return String(line.prefix(120)) }
+    }
+    return url?.host()
+}
+
+@Suite("表示用タイトル")
+struct DisplayTitleTests {
+    @Test("Google マップの共有では店名を題名にする(ホストにしない)")
+    func prefersPlaceNameOverHost() {
+        let title = displayTitle(
+            title: nil,
+            text: "喫茶まるも\nhttps://maps.app.goo.gl/abc123",
+            url: URL(string: "https://maps.app.goo.gl/abc123")
+        )
+        // ここがホストになると「情報が 0 件」に見える
+        #expect(title == "喫茶まるも")
+    }
+
+    @Test("テキストが URL だけならホストに落ちる")
+    func fallsBackToHost() {
+        let title = displayTitle(
+            title: nil,
+            text: "https://example.com/a",
+            url: URL(string: "https://example.com/a")
+        )
+        #expect(title == "example.com")
+    }
+
+    @Test("共有元がタイトルを付けていればそれが最優先")
+    func prefersProvidedTitle() {
+        let title = displayTitle(
+            title: "Newsroom - Apple",
+            text: "なにか\nhttps://apple.com",
+            url: URL(string: "https://apple.com")
+        )
+        #expect(title == "Newsroom - Apple")
+    }
+}
+
 @Suite("共有の取り出し")
 struct ShareExtractionTests {
     @Test("Google マップの「店名 + 改行 + URL」から URL を拾える")

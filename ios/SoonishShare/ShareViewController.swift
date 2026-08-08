@@ -22,8 +22,11 @@ final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // 1. まず描く。ここに await を挟まない
-        embed(
+        // 背景は透ける。シートの外側は共有元が見える標準の見え方になる
+        view.backgroundColor = .clear
+
+        // 1. まず出す。ここに await を挟まない
+        present(
             ShareRootView(
                 model: model,
                 onFinish: { [weak self] note, intent in
@@ -41,13 +44,23 @@ final class ShareViewController: UIViewController {
         model.start { await Self.extractPayload(from: attachments) }
     }
 
-    private func embed<Content: View>(_ rootView: Content) {
+    /**
+     iPhone 標準のシートとして出す。
+
+     拡張の root を全画面で埋めると、システムの共有シートと見え方が揃わない。
+     `UISheetPresentationController` に載せて、下から出る普通のシートにする。
+     */
+    private func present<Content: View>(_ rootView: Content) {
         let hosting = UIHostingController(rootView: rootView)
-        addChild(hosting)
-        hosting.view.frame = view.bounds
-        hosting.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(hosting.view)
-        hosting.didMove(toParent: self)
+        hosting.isModalInPresentation = true   // 下スワイプで消して保存が宙に浮くのを防ぐ
+
+        if let sheet = hosting.sheetPresentationController {
+            // 内容が少ないので中くらいから。伸ばしたい人は引き上げられる
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = 28
+        }
+        present(hosting, animated: true)
     }
 
     private func close() {
@@ -74,6 +87,10 @@ final class ShareViewController: UIViewController {
         // これが無いと、共有元ごとの差を推測でしか追えない
         payload.offeredTypes = attachments.providers.flatMap(\.registeredTypeIdentifiers)
 
+        // **URL が取れても打ち切らない。** Google マップは「店名」と「URL」を
+        // 別々に渡してくるので、URL で止めると店名を捨てることになる
+        // (保存物の題名が maps.app.goo.gl になっていた)。
+        // 暴走しないよう、両方揃った時点でだけ抜ける。全体の上限は ShareModel 側。
         for provider in attachments.providers {
             for type in candidateTypes where provider.hasItemConformingToTypeIdentifier(type) {
                 let loaded = try? await provider.loadItem(forTypeIdentifier: type)
@@ -81,11 +98,11 @@ final class ShareViewController: UIViewController {
 
                 if payload.url == nil { payload.url = url }
                 if payload.text == nil, let text, !text.isEmpty { payload.text = text }
-                if payload.url != nil { break }
+                if payload.url != nil, payload.text != nil { break }
             }
             // 画像は共有先に出るために宣言しているだけで、拡張内では読み込まない
             // (メモリを食ううえ、保存の成立には不要)
-            if payload.url != nil { break }
+            if payload.url != nil, payload.text != nil { break }
         }
 
         // Google マップは「店名\nhttps://maps.app.goo.gl/...」のように
@@ -165,11 +182,28 @@ struct SharePayload: Sendable {
     /// 共有元が提示した型。取り出せなかったときの手がかりとして残す
     var offeredTypes: [String] = []
 
-    /// 表示用のタイトル。無ければ URL、それも無ければテキストの先頭
+    /**
+     表示用のタイトル。
+
+     **ホストより共有されたテキストを優先する。** Google マップは
+     「店名 + 改行 + 短縮 URL」で渡してくるので、ホストを先に見ると
+     題名が `maps.app.goo.gl` になり、店名を捨ててしまう(実際に踏んだ)。
+     ホストは最後の手段。
+     */
     var displayTitle: String? {
         if let title, !title.isEmpty { return title }
-        if let host = url?.host() { return host }
-        return text.map { String($0.prefix(80)) }
+        if let line = meaningfulTextLine { return line }
+        return url?.host()
+    }
+
+    /// テキストのうち、URL そのものではない最初の行
+    private var meaningfulTextLine: String? {
+        guard let text else { return nil }
+        let line = text
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && URL(string: $0)?.scheme == nil }
+        return line.map { String($0.prefix(120)) }
     }
 
     /// intent の候補を出すための種類推定

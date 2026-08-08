@@ -46,16 +46,32 @@ fly apps create soonish-db
 fly volumes create pgdata --size 10 --region nrt --app soonish-db --yes
 ```
 
+**`base64` を使わない。** この値は手順 3 で
+`postgres://soonish:<パスワード>@...` という URL に埋める。base64 は `+` `/` `=` を
+含むことがあり、そのまま入れると URL が壊れる。hex なら安全:
+
 ```bash
-fly secrets set POSTGRES_PASSWORD="$(openssl rand -base64 24)" --app soonish-db
+openssl rand -hex 24
 ```
 
-パスワードはこの後 `DATABASE_URL` に使うので控えておく。忘れたら:
+出た値を控えてから設定する(`$(...)` で直接渡すと自分でも値が分からなくなる):
+
+```bash
+fly secrets set POSTGRES_PASSWORD="控えた値" --app soonish-db
+```
+
+**設定できたか必ず確認する。** 名前を打ち間違えても Fly は何も言わずに受け付け、
+コンテナ側では「パスワード未設定」として起動に失敗する(`POStGRES_PASSWORD` で実際に踏んだ):
 
 ```bash
 fly secrets list --app soonish-db
 ```
-(値は見えない。分からなくなったら set し直して DATABASE_URL も更新する)
+
+`POSTGRES_PASSWORD` と**一字一句同じ**であること。違っていたら:
+
+```bash
+fly secrets unset <間違った名前> --app soonish-db
+```
 
 ```bash
 fly deploy server/docker/postgres --config fly.toml --app soonish-db
@@ -84,7 +100,7 @@ fly apps create soonish
 ```bash
 fly secrets set \
   DATABASE_URL="postgres://soonish:<1で作ったパスワード>@soonish-db.internal:5432/soonish" \
-  JWT_SIGNING_SECRET="$(openssl rand -base64 32)" \
+  JWT_SIGNING_SECRET="$(openssl rand -hex 32)" \
   API_BASE_URL="https://soonish.fly.dev" \
   BLOB_S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com" \
   BLOB_S3_BUCKET="soonish-imports" \
@@ -185,5 +201,9 @@ MCP の URL は `https://soonish.fly.dev/mcp`。
   「AI から繋がらない」としか見えない。
 - **アップロード置き場は R2 にする。** API とワーカーは別のマシンなので、
   ローカルディスクだとワーカーがアップロードを読めない(同じ形の事故を一度踏んだ。§9.6)。
+- **secrets の名前を打ち間違えても Fly は警告しない。** 設定後に `fly secrets list` で
+  名前を目で確認する。DB なら「パスワード未設定」で起動に失敗し、
+  smoke check が落ちて `machine not found` という原因の見えないエラーになる(実際に踏んだ)。
+- **パスワードに base64 を使わない。** `+` `/` `=` が `DATABASE_URL` を壊す。`openssl rand -hex` を使う。
 - **DB のバックアップは自前。** Fly のボリュームスナップショットは既定で 5 日保持。
   `fly volumes snapshots list` で確認できる。足りなければ `pg_dump` を別途回す。

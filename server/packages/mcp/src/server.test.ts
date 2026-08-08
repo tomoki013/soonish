@@ -155,6 +155,25 @@ describe.skipIf(!testDb)("MCP サーバー(実DB)", () => {
     expect(names).not.toContain("set_status");
   });
 
+  it("すべてのツールに注釈を付ける(コネクタディレクトリ審査の必須要件)", async () => {
+    const response = await call("tools/list", undefined, READ_WRITE);
+    const tools = (response as {
+      result: { tools: { name: string; annotations?: Record<string, unknown> }[] };
+    }).result.tools;
+
+    // 1 つでも欠けていると審査で落ちる
+    expect(tools.every((t) => t.annotations !== undefined)).toBe(true);
+
+    const search = tools.find((t) => t.name === "search_items");
+    expect(search?.annotations?.["readOnlyHint"]).toBe(true);
+
+    const save = tools.find((t) => t.name === "save_item");
+    expect(save?.annotations?.["readOnlyHint"]).toBe(false);
+
+    // delete は MCP に出していないので、破壊的なツールは存在しない(§14)
+    expect(tools.every((t) => t.annotations?.["destructiveHint"] === false)).toBe(true);
+  });
+
   it("2026-07-28 では resultType と ttlMs が付く", async () => {
     const response = await handleMcpRequest(
       {
@@ -325,4 +344,5 @@ describe.skipIf(!testDb)("MCP サーバー(実DB)", () => {
     expect(item.userContext.note).toBe("駅から近いらしい");
     expect(await connections.listPending()).toHaveLength(0);
   });
+
 });

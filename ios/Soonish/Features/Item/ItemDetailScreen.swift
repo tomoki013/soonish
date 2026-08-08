@@ -26,6 +26,8 @@ struct ItemDetailScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: SoonishSpacing.lg) {
+                // ナビゲーションバーの真下に見出しが張り付くのを避ける
+                Spacer(minLength: SoonishSpacing.xs)
                 hero
                 titleBlock
                 statusControls
@@ -124,18 +126,31 @@ struct ItemDetailScreen: View {
         }
     }
 
+    /// 選んでいない側も読める色にする。`textTertiary` だと文字が薄すぎて
+    /// 押せるように見えない(実機で指摘された)
+    @ViewBuilder
     private func statusButton(_ label: String, target: ItemStatus) -> some View {
         let isActive = item.status == target
-        return Button {
+        let action: @MainActor () -> Void = {
             Task { await patch(PatchRequest(status: isActive ? .saved : target)) }
-        } label: {
-            Text(label)
-                .font(SoonishFont.cardTitle)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, SoonishSpacing.md)
         }
-        .buttonStyle(.glass)
-        .tint(isActive ? SoonishColor.accent : SoonishColor.textTertiary)
+
+        if isActive {
+            Button(action: action) { statusLabel(label) }
+                .buttonStyle(.glassProminent)
+                .tint(SoonishColor.accent)
+        } else {
+            Button(action: action) { statusLabel(label) }
+                .buttonStyle(.glass)
+                .tint(SoonishColor.accentDeep)
+        }
+    }
+
+    private func statusLabel(_ label: String) -> some View {
+        Text(label)
+            .font(SoonishFont.cardTitle)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, SoonishSpacing.md)
     }
 
     private var noteBlock: some View {

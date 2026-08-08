@@ -28,6 +28,18 @@ struct AIConnectionTutorial: View {
                     header
                     steps
                     copyTarget
+                    // コピーだけだと iPhone の中に留まる。登録はパソコンでするので、
+                    // AirDrop やメモアプリに送る道を用意する
+                    if service.method == .connectorUrl {
+                        ShareLink(item: mcpUrl) {
+                            Label("URL をパソコンに送る", systemImage: "square.and.arrow.up")
+                                .font(SoonishFont.cardTitle)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, SoonishSpacing.md)
+                        }
+                        .buttonStyle(.glass)
+                        .tint(SoonishColor.accent)
+                    }
                 }
                 .padding(SoonishSpacing.screenMargin)
             }
@@ -57,6 +69,19 @@ struct AIConnectionTutorial: View {
             Text("この作業は最初の 1 回だけです。接続後は「相談する」を押すだけで使えます。")
                 .font(SoonishFont.caption)
                 .foregroundStyle(SoonishColor.textSecondary)
+
+            // ここを最初に言わないと、iPhone の中で設定画面を探し続けることになる
+            if service.method == .connectorUrl {
+                Label(
+                    "登録はパソコンのブラウザで行います。この iPhone のアプリからは追加できません。",
+                    systemImage: "desktopcomputer"
+                )
+                .font(SoonishFont.caption)
+                .foregroundStyle(SoonishColor.accentDeep)
+                .padding(SoonishSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(SoonishColor.sageSoft, in: .rect(cornerRadius: SoonishRadius.card))
+            }
         }
     }
 
@@ -69,7 +94,7 @@ struct AIConnectionTutorial: View {
                         .foregroundStyle(SoonishColor.accentDeep)
                         .frame(width: 24, height: 24)
                         .background(SoonishColor.sage, in: .circle)
-                    Text(step)
+                    Text(.init(step))
                         .font(SoonishFont.body)
                         .foregroundStyle(SoonishColor.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -37,6 +37,15 @@ final class ShareModel {
     }
 
     private func save() async {
+        // **中身が無いなら保存しない。**
+        // サーバーは url / text / title のどれも無いリクエストを 400 で弾く。
+        // それを Outbox に積むと、UI は「保存した」と言ったまま裏で消える
+        // (Google マップからの共有で実際に起きた)。ここで正直に止める。
+        guard payload.url != nil || payload.text != nil || payload.title != nil else {
+            state = .failed("共有された内容を読み取れませんでした")
+            return
+        }
+
         do {
             let outbox = try Outbox()
             let request = SaveRequest(

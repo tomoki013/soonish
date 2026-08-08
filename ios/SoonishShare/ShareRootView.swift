@@ -46,18 +46,28 @@ struct ShareRootView: View {
             Button {
                 onFinish(note, selectedIntent)
             } label: {
-                Label("Soonish に保存", systemImage: "leaf")
+                Label(saveButtonTitle, systemImage: "leaf")
                     .font(SoonishFont.cardTitle)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, SoonishSpacing.md)
             }
             .buttonStyle(.glassProminent)
             .tint(SoonishColor.accent)
+            .disabled(isFailed)
 
             statusLine
         }
         .padding(SoonishSpacing.lg)
         .background(SoonishColor.background)
+    }
+
+    private var isFailed: Bool {
+        if case .failed = model.state { return true }
+        return false
+    }
+
+    private var saveButtonTitle: String {
+        isFailed ? "保存できませんでした" : "Soonish に保存"
     }
 
     /// 保存の結果を正直に出す。失敗しているのに「保存しました」と言わない
@@ -82,7 +92,12 @@ struct ShareRootView: View {
         HStack {
             DismissButton("キャンセル", action: onCancel)
             Spacer()
-            ConfirmButton("保存") { onFinish(note, selectedIntent) }
+            if case .failed = model.state {
+                // 保存できていないのに「保存」を出さない
+                EmptyView()
+            } else {
+                ConfirmButton("保存") { onFinish(note, selectedIntent) }
+            }
         }
     }
 

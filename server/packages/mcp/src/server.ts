@@ -125,6 +125,21 @@ function listTools(scopes: string[]): Record<string, unknown>[] {
       title: tool.title,
       description: tool.description,
       inputSchema: tool.inputSchema,
+      /**
+       * ツールの性質の申告(MCP のツール注釈)。
+       *
+       * **これが無いとコネクタディレクトリの審査で落ちる。**
+       * クライアント側も、読み取り専用かどうかで確認ダイアログの出し方を変える。
+       * あくまでヒントであって権限ではない — 実際の制限は scope で行う。
+       */
+      annotations: {
+        title: tool.title,
+        readOnlyHint: tool.scope === "read",
+        destructiveHint: tool.destructive ?? false,
+        // 同じ引数で 2 回呼んでも増えない(保存はクライアント生成 id で冪等)
+        idempotentHint: tool.scope === "read" || tool.name === "save_item",
+        openWorldHint: false,
+      },
     }));
 }
 

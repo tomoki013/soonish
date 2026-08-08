@@ -56,30 +56,84 @@ final class ShareViewController: UIViewController {
 
     // MARK: - 受け取り
 
-    /// `self` を掴まないよう static にしてある(拡張は寿命が短く、
-    /// 読み込み中に破棄され得る)
+    /**
+     共有された内容を取り出す。
+
+     **型を決め打ちしない。** 提供元によって同じ `public.url` でも
+     `URL` / `String` / `Data` のどれで返すかが違う。`as? URL` だけで見ていたため、
+     Google マップからの共有が丸ごと空になり、しかも空のまま保存されていた
+     (サーバーで 400 になり、ユーザーには何も見えないまま消えた)。
+
+     `self` を掴まないよう static にしてある(拡張は寿命が短く、
+     読み込み中に破棄され得る)。
+     */
     private static func extractPayload(from attachments: Attachments) async -> SharePayload {
         var payload = SharePayload()
         payload.title = attachments.title
 
         for provider in attachments.providers {
-            if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                payload.url = try? await provider.loadItem(
-                    forTypeIdentifier: UTType.url.identifier
-                ) as? URL
-            } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-                payload.text = try? await provider.loadItem(
-                    forTypeIdentifier: UTType.plainText.identifier
-                ) as? String
+            for type in candidateTypes where provider.hasItemConformingToTypeIdentifier(type) {
+                let loaded = try? await provider.loadItem(forTypeIdentifier: type)
+                let (url, text) = coerce(loaded)
+
+                if payload.url == nil { payload.url = url }
+                if payload.text == nil, let text, !text.isEmpty { payload.text = text }
+                if payload.url != nil { break }
             }
             // 画像は共有先に出るために宣言しているだけで、拡張内では読み込まない
             // (メモリを食ううえ、保存の成立には不要)
+            if payload.url != nil { break }
+        }
 
-            // URL かテキストが取れた時点で打ち切る。両方揃うまで回すと、
-            // 添付が多い共有で無駄に待つことになる
-            if payload.url != nil || payload.text != nil { break }
+        // Google マップは「店名\nhttps://maps.app.goo.gl/...」のように
+        // URL をテキストに混ぜて渡してくる。URL 型では出てこない
+        if payload.url == nil, let text = payload.text {
+            payload.url = firstURL(in: text)
         }
         return payload
+    }
+
+    /// 見る型。左から順に試す
+    private static let candidateTypes: [String] = [
+        UTType.url.identifier,
+        UTType.text.identifier,
+        UTType.plainText.identifier,
+    ]
+
+    /// 返ってきた値を URL とテキストに寄せる
+    private static func coerce(_ item: NSSecureCoding?) -> (URL?, String?) {
+        switch item {
+        case let url as URL:
+            // ファイル URL は保存対象にしない(共有元のサンドボックス内を指す)
+            return url.isFileURL ? (nil, nil) : (url, nil)
+        case let string as String:
+            return fromString(string)
+        case let attributed as NSAttributedString:
+            return fromString(attributed.string)
+        case let data as Data:
+            return fromString(String(decoding: data, as: UTF8.self))
+        case let string as NSString:
+            return fromString(string as String)
+        default:
+            return (nil, nil)
+        }
+    }
+
+    private static func fromString(_ raw: String) -> (URL?, String?) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return (nil, nil) }
+        let url = URL(string: trimmed).flatMap { $0.scheme != nil ? $0 : nil }
+        return (url, trimmed)
+    }
+
+    /// テキストに混ざった最初の URL
+    private static func firstURL(in text: String) -> URL? {
+        guard
+            let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        else { return nil }
+
+        let range = NSRange(text.startIndex..., in: text)
+        return detector.firstMatch(in: text, range: range)?.url
     }
 }
 

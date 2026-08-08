@@ -41,6 +41,14 @@ export interface ToolDefinition {
   description: string;
   inputSchema: Record<string, unknown>;
   scope: "read" | "write";
+  /**
+   * 破壊的な操作か。既定は false。
+   *
+   * Soonish の write ツールは追記か状態変更で、消すものは無い
+   * (delete は MCP に公開していない。設計書 §14)。
+   * ここを正しく申告することがコネクタ審査の要件になっている。
+   */
+  destructive?: boolean;
   /** ChatGPT 互換のためのエイリアスは一覧の後ろに置く */
   alias?: boolean;
   handler: (ctx: ToolContext, args: Record<string, unknown>) => Promise<unknown>;

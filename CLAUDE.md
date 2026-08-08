@@ -92,6 +92,10 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
   裸のクラス名だと実行時に principal class が見つからず、共有シートが真っ白のまま固まる。
   エラーはアプリのログではなく extensionkit のログにしか出ないので気づけない。
   確認: `xcrun simctl spawn <device> log show --predicate 'process CONTAINS "SoonishShare"'`
+- **共有された添付の型を決め打ちしない。** 同じ `public.url` でも提供元によって
+  `URL` / `String` / `Data` のどれで返すかが違う。`as? URL` だけで見ていたため、
+  Google マップからの共有が空になり、**空のまま保存されて誰にも見えず消えた**。
+  取れなかったら保存せず、その場で失敗を伝える。
 - **拡張の UI は何も待たずに描く。** 添付の読み込み(`loadItem`)や保存を await してから
   画面を組み立てると、返ってこない提供元でシートが固まる。内容は後追いで埋める。
 - シートの「閉じる/決める」は**バツとチェックで統一**(`DismissButton` / `ConfirmButton`)。

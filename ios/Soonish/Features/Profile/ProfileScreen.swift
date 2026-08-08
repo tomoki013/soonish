@@ -8,7 +8,17 @@ import SoonishUI
 /// M0 は行の骨格のみ。遷移先は各マイルストーンで実装する。
 struct ProfileScreen: View {
     @Environment(SoonishEnvironment.self) private var environment
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingAIPicker = false
+
+    /**
+     端末側 AI が使えるか。
+
+     **前面に戻るたびに取り直す。** 設定アプリで Apple Intelligence を
+     オンにしても、こちらが判定を持ったままだと表示が変わらず、
+     「オンにしたのに何も変わらない」ことになる(実際にそうなった)。
+     */
+    @State private var deviceAIReason: String? = OnDeviceEnricher.unavailableReason
 
     var body: some View {
         NavigationStack {
@@ -48,8 +58,8 @@ struct ProfileScreen: View {
                     // 「なぜ端末で処理されないのか」を設定の奥に隠さない
                     row(
                         "この端末で整理する",
-                        subtitle: OnDeviceEnricher.unavailableReason ?? "保存したものをこの端末の中だけで整理しています",
-                        icon: OnDeviceEnricher.isAvailable ? "iphone" : "iphone.slash",
+                        subtitle: deviceAIReason ?? "保存したものをこの端末の中だけで整理しています",
+                        icon: deviceAIReason == nil ? "iphone" : "iphone.slash",
                         showsChevron: false
                     )
                     pendingRow("保存の設定", subtitle: "保存の動作やデフォルト設定を管理", icon: "tray.and.arrow.down")
@@ -77,6 +87,11 @@ struct ProfileScreen: View {
             .background(SoonishColor.background)
             .navigationTitle("プロフィール")
             .sheet(isPresented: $showingAIPicker) { AIPickerSheet() }
+            .onChange(of: scenePhase) { _, phase in
+                // 設定アプリから戻ってきた直後に効かせる
+                if phase == .active { refreshDeviceAI() }
+            }
+            .refreshable { refreshDeviceAI() }
         }
     }
 
@@ -117,6 +132,15 @@ struct ProfileScreen: View {
 
     /// NavigationLink に包む行では `showsChevron: false` にする。
     /// リンク側が自前で山括弧を描くため、両方出すと二重になる
+    private func refreshDeviceAI() {
+        deviceAIReason = OnDeviceEnricher.unavailableReason
+        // 使えるようになったなら、その場で溜まっている分を処理し始める
+        if deviceAIReason == nil {
+            let enricher = OnDeviceEnricher(api: environment.api)
+            Task.detached(priority: .utility) { _ = await enricher.run() }
+        }
+    }
+
     private func row(
         _ title: String,
         subtitle: String,

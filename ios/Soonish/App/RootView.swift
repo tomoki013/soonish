@@ -21,10 +21,13 @@ struct RootView: View {
         }
         .task { await environment.refreshAuthState() }
         // 端末側 AI で推定する(設計書 §5.5)。対応端末なら無料で済み、
-        // 対応していなければ何もせず、猶予のあとサーバー側が拾う
+        // 対応していなければ何もせず、猶予のあとサーバー側が拾う。
+        // **低優先度の detached で回す。** 画面の操作より後回しでよい仕事なので、
+        // ここを前に出すと起動直後の操作が重くなる
         .task(id: environment.isSignedIn) {
             guard environment.isSignedIn else { return }
-            await OnDeviceEnricher(api: environment.api).run()
+            let enricher = OnDeviceEnricher(api: environment.api)
+            _ = await Task.detached(priority: .utility) { await enricher.run() }.value
         }
         // モックはライトのみ。ダーク配色が未定義のうちは固定する(設計書 §3.5)
         .preferredColorScheme(.light)

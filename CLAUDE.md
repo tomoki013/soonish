@@ -95,5 +95,10 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
 - **拡張の UI は何も待たずに描く。** 添付の読み込み(`loadItem`)や保存を await してから
   画面を組み立てると、返ってこない提供元でシートが固まる。内容は後追いで埋める。
 - シートの「閉じる/決める」は**バツとチェックで統一**(`DismissButton` / `ConfirmButton`)。
+- **一覧の行は必ず開けるようにする。** シェブロンがあるのに押せない行は、壊れているのと
+  見分けがつかない。まだ中身が無いなら「準備中」と言葉で伝えて、押せる見た目をやめる。
+- **下部固定ボタンは `safeAreaInset` だけでは足りない。** スクロール余白にならず最後の行が
+  ボタンの下に潜るので、`contentMargins(.bottom, _, for: .scrollContent)` も併せて指定する。
+- 端末側 AI の推論は **MainActor に置かない**。UI と同じアクターで回すと画面が引っかかる。
 - iOS: @Observable MVVM、文言はモックの日本語を String Catalog に登録。
 - 設計と実装が乖離する判断をしたら、**先に設計書を更新**してから実装する(コミットに `[design]`)。

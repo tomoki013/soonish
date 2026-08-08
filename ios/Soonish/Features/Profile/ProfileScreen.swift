@@ -14,7 +14,16 @@ struct ProfileScreen: View {
         NavigationStack {
             List {
                 Section {
-                    row("アカウント", subtitle: "プロフィール情報やメールアドレスを管理", icon: "person")
+                    NavigationLink {
+                        AccountScreen()
+                    } label: {
+                        row(
+                            "アカウント",
+                            subtitle: "サインインの状態とサインアウト",
+                            icon: "person",
+                            showsChevron: false
+                        )
+                    }
                     Button { showingAIPicker = true } label: {
                         row("いつものAI", subtitle: "接続しているAIの確認と追加", icon: "sparkle.magnifyingglass")
                     }
@@ -43,7 +52,7 @@ struct ProfileScreen: View {
                         icon: OnDeviceEnricher.isAvailable ? "iphone" : "iphone.slash",
                         showsChevron: false
                     )
-                    row("保存の設定", subtitle: "保存の動作やデフォルト設定を管理", icon: "tray.and.arrow.down")
+                    pendingRow("保存の設定", subtitle: "保存の動作やデフォルト設定を管理", icon: "tray.and.arrow.down")
                     NavigationLink {
                         PendingWritesScreen()
                     } label: {
@@ -57,11 +66,11 @@ struct ProfileScreen: View {
                 }
 
                 Section {
-                    row("通知", subtitle: "プッシュ通知やメール通知の設定", icon: "bell")
-                    row("データ管理", subtitle: "取り込んだデータの確認・削除", icon: "externaldrive")
-                    row("ヘルプ", subtitle: "使い方ガイドやよくある質問", icon: "questionmark.circle")
-                    row("プライバシー", subtitle: "データの取り扱いやプライバシー設定", icon: "checkmark.shield")
-                    row("利用規約", subtitle: "利用規約とポリシーの確認", icon: "doc.text")
+                    pendingRow("通知", subtitle: "プッシュ通知やメール通知の設定", icon: "bell")
+                    pendingRow("データ管理", subtitle: "取り込んだデータの確認・削除", icon: "externaldrive")
+                    pendingRow("ヘルプ", subtitle: "使い方ガイドやよくある質問", icon: "questionmark.circle")
+                    pendingRow("プライバシー", subtitle: "データの取り扱いやプライバシー設定", icon: "checkmark.shield")
+                    pendingRow("利用規約", subtitle: "利用規約とポリシーの確認", icon: "doc.text")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -69,6 +78,41 @@ struct ProfileScreen: View {
             .navigationTitle("プロフィール")
             .sheet(isPresented: $showingAIPicker) { AIPickerSheet() }
         }
+    }
+
+    /**
+     まだ中身が無い行。
+
+     シェブロンを出すと「押せるのに何も起きない」ことになる。
+     それは壊れているのと見分けがつかないので、**準備中だと言葉で伝える**。
+     実装したら `row(...)` に戻して NavigationLink で包む。
+     */
+    private func pendingRow(_ title: String, subtitle: String, icon: String) -> some View {
+        HStack(spacing: SoonishSpacing.md) {
+            Image(systemName: icon)
+                .font(.body)
+                .foregroundStyle(SoonishColor.textTertiary)
+                .frame(width: 28, height: 28)
+                .background(SoonishColor.surfaceMuted, in: .circle)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(SoonishFont.cardTitle)
+                    .foregroundStyle(SoonishColor.textSecondary)
+                Text(subtitle)
+                    .font(SoonishFont.caption)
+                    .foregroundStyle(SoonishColor.textTertiary)
+            }
+
+            Spacer(minLength: 0)
+
+            Text("準備中")
+                .font(SoonishFont.caption)
+                .foregroundStyle(SoonishColor.textTertiary)
+        }
+        .padding(.vertical, SoonishSpacing.xs)
+        .accessibilityElement(children: .combine)
     }
 
     /// NavigationLink に包む行では `showsChevron: false` にする。

@@ -104,14 +104,15 @@ extension APIClient {
  プロンプトに渡すのは**サーバーが取得したページの情報だけ**で、
  ユーザーのメモや意図は入れない(材料の時点で入っていない)。
  */
-@MainActor
-public final class OnDeviceEnricher {
+/// **MainActor に置かない。** 20 件の推論を UI と同じアクターで回すと、
+/// 推論そのものは別スレッドでも、前後の処理が毎回メインに戻ってきて画面が引っかかる。
+public final class OnDeviceEnricher: Sendable {
     private let api: APIClient
 
     /// 1 回の起動で処理する上限。バッテリーを持っていかない
     private let batchLimit: Int
 
-    public init(api: APIClient, batchLimit: Int = 20) {
+    public init(api: APIClient, batchLimit: Int = 10) {
         self.api = api
         self.batchLimit = batchLimit
     }

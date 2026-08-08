@@ -89,20 +89,34 @@ struct SearchScreen: View {
                 .padding(.horizontal, SoonishSpacing.screenMargin)
                 .padding(.vertical, SoonishSpacing.sm)
             }
+            // 検索バーはスクロールに追従して上に重なる。余白が無いと
+            // チップがその下に潜って押せなくなる
+            .padding(.top, SoonishSpacing.sm)
 
             List {
                 Section("検索結果(\(filtered.count)件)") {
                     ForEach(filtered) { hit in
-                        SearchResultRow(hit: hit)
+                        // 結果を開けるようにする。タップして何も起きないのが
+                        // 一番分かりにくい(実際にそうなっていた)
+                        NavigationLink {
+                            ItemDetailLoader(itemId: hit.item.id)
+                        } label: {
+                            SearchResultRow(hit: hit)
+                        }
                     }
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-
-            // モック準拠で下部に固定
-            ConsultButton("この結果をもとに相談") { showingAIPicker = true }
-                .padding(SoonishSpacing.screenMargin)
+            // **safeAreaInset は List に付ける。** 外側の VStack に付けても
+            // スクロールの余白にならず、最後の行がボタンの下に潜る
+            .safeAreaInset(edge: .bottom) {
+                ConsultButton("この結果をもとに相談") { showingAIPicker = true }
+                    .padding(SoonishSpacing.screenMargin)
+            }
+            // safeAreaInset だけでは最後の行がボタンの下に潜る。
+            // スクロールの余白を明示して、最後まで読めるようにする
+            .contentMargins(.bottom, 96, for: .scrollContent)
         }
     }
 

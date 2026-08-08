@@ -51,7 +51,6 @@ struct CollectionDetailScreen: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) { consultBar }
         .task { await load() }
         .refreshable { await load() }
         .alert("名前を変える", isPresented: $isRenaming) {
@@ -69,18 +68,31 @@ struct CollectionDetailScreen: View {
     private var list: some View {
         List {
             ForEach(items, id: \.id) { item in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.displayTitle ?? item.canonicalUrl ?? "(タイトルなし)")
-                        .font(SoonishFont.cardTitle)
-                        .foregroundStyle(SoonishColor.textPrimary)
-                        .lineLimit(2)
-                    if let service = item.sourceService {
-                        Text(service)
-                            .font(SoonishFont.caption)
-                            .foregroundStyle(SoonishColor.textSecondary)
+                NavigationLink {
+                    ItemDetailLoader(itemId: item.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.displayTitle ?? item.canonicalUrl ?? "(タイトルなし)")
+                            .font(SoonishFont.cardTitle)
+                            .foregroundStyle(SoonishColor.textPrimary)
+                            .lineLimit(2)
+                        if let service = item.sourceService {
+                            Text(service)
+                                .font(SoonishFont.caption)
+                                .foregroundStyle(SoonishColor.textSecondary)
+                        }
                     }
+                    .padding(.vertical, SoonishSpacing.xs)
                 }
-                .padding(.vertical, SoonishSpacing.xs)
+                // 既定のままだと文字が画面の端に張り付く
+                .listRowInsets(
+                    EdgeInsets(
+                        top: 0,
+                        leading: SoonishSpacing.screenMargin,
+                        bottom: 0,
+                        trailing: SoonishSpacing.screenMargin
+                    )
+                )
                 .listRowBackground(SoonishColor.background)
                 .swipeActions(edge: .trailing) {
                     // smart は条件で決まるので、1 件だけ外すという操作が成立しない
@@ -94,6 +106,10 @@ struct CollectionDetailScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // **List に付ける。** 親に付けるとスクロールの余白にならず、
+        // 最後の行がボタンの下に潜る
+        .safeAreaInset(edge: .bottom) { consultBar }
+        .contentMargins(.bottom, 96, for: .scrollContent)
     }
 
     private var consultBar: some View {

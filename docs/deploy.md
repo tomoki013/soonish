@@ -174,17 +174,18 @@ fly logs --app soonish
 
 ---
 
-## 6. cleanup を定期実行する
+## 6. cleanup の定期実行(設定済み)
 
-期限切れの scope / 認可コード / トークンと、孤児になったアップロードを掃除する。
-1 日 1 回で足りる。
+`server/apps/worker/crontab` をワーカーが起動時に読む。追加の設定は要らない。
+
+**このファイルが無いと cron ごと無効になる**(ログに
+`Failed to read crontab file ...; cron is disabled` と出るだけで、
+実装した cleanup が一度も動かない状態になる。実際に見落とした)。
+
+確認:
 
 ```bash
-fly machine run . --schedule daily --app soonish \
-  --command "pnpm --filter @soonish/worker exec tsx -e \
-    'import {makeWorkerUtils} from \"graphile-worker\";
-     const u = await makeWorkerUtils({connectionString: process.env.DATABASE_URL});
-     await u.addJob(\"cleanup\", {}); await u.release();'"
+fly logs --app soonish | grep -i cron
 ```
 
 ---

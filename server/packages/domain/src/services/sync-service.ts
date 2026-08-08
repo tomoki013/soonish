@@ -18,6 +18,17 @@ export interface SyncCursor {
 
 const CURSOR_SEPARATOR = "|";
 
+/**
+ * 「まだ何も同期していない」を表す id。
+ *
+ * **空文字にしてはいけない。** カーソルは `id > ?` の比較に使われ、
+ * uuid 列に空文字を渡すと Postgres が `invalid input syntax for type uuid` で
+ * 落ちる。1 度でも空のカーソルを返すと、クライアントはそれを保存して送り返すので、
+ * **以降の同期がすべて 500 になる**(実際に本番で踏んだ)。
+ * すべてゼロの UUID なら比較として成立し、どの行より小さい。
+ */
+const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
+
 export function encodeCursor(cursor: SyncCursor): string {
   return `${cursor.updatedAt.toISOString()}${CURSOR_SEPARATOR}${cursor.id}`;
 }
@@ -27,7 +38,9 @@ export function decodeCursor(raw: string | undefined): SyncCursor | null {
   const separatorIndex = raw.lastIndexOf(CURSOR_SEPARATOR);
   // 区切りが無い場合は ISO 日時のみとみなす(初回同期や手打ちを許容)
   const isoPart = separatorIndex === -1 ? raw : raw.slice(0, separatorIndex);
-  const idPart = separatorIndex === -1 ? "" : raw.slice(separatorIndex + 1);
+  const rawId = separatorIndex === -1 ? "" : raw.slice(separatorIndex + 1);
+  // 古いクライアントが空 id のカーソルを持っている可能性がある。ここで吸収する
+  const idPart = rawId === "" ? ZERO_UUID : rawId;
 
   const updatedAt = new Date(isoPart);
   if (Number.isNaN(updatedAt.getTime())) {
@@ -88,7 +101,7 @@ export class SyncService {
                   : max,
               { updatedAt: all[0]!.updatedAt, id: all[0]!.id },
             )
-          : (cursor ?? { updatedAt: new Date(0), id: "" });
+          : (cursor ?? { updatedAt: new Date(0), id: ZERO_UUID });
     }
 
     return {

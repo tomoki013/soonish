@@ -23,7 +23,10 @@ describe("カーソルのエンコード", () => {
   });
 
   it("ISO 日時だけでも受け付ける", () => {
-    expect(decodeCursor("2026-08-08T00:00:00.000Z")?.id).toBe("");
+    // 空文字を返すと uuid 列との比較で落ちる。ゼロ UUID に寄せる
+    expect(decodeCursor("2026-08-08T00:00:00.000Z")?.id).toBe(
+      "00000000-0000-0000-0000-000000000000",
+    );
   });
 
   it("壊れたカーソルは invalid_request", () => {
@@ -173,6 +176,20 @@ describe.skipIf(!testDb)("SyncService(実DB)", () => {
     const synced = result.collections.find((c) => c.id === collection.id);
 
     expect(synced?.itemCount).toBe(1);
+  });
+
+
+  it("何も無いところから同期しても、次のカーソルで落ちない", async () => {
+    // 空のカーソルを返すと、クライアントがそれを送り返して以降ずっと 500 になる
+    const first = await sync.pull(userId, null, 100);
+    expect(first.items).toHaveLength(0);
+
+    // 返ってきたカーソルをそのまま使って 2 回目を回す
+    await expect(sync.pull(userId, first.cursor, 100)).resolves.toBeDefined();
+  });
+
+  it("空 id のカーソルを送られても落ちない(古いクライアントの救済)", async () => {
+    await expect(sync.pull(userId, "1970-01-01T00:00:00.000Z|", 100)).resolves.toBeDefined();
   });
 
 });

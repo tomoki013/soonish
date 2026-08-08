@@ -46,6 +46,30 @@ function decode(value: string): string {
 }
 
 /**
+ * Google マップの `?q=` は「〒171-0051 東京都豊島区長崎２丁目１−９ 東鮨」のように
+ * **郵便番号 + 住所 + 店名**を空白で並べてくることがある。題名には店名だけが欲しい。
+ *
+ * 正規表現で住所を削ろうとすると「１−９」のような末尾が残る。
+ * **空白で区切って、住所らしい語を落とす**方が確実で、
+ * 店名に空白が含まれていても壊れない(「CAFE THE SUN」など)。
+ */
+function stripAddress(value: string): string {
+  const tokens = value.split(/\s+/).filter(Boolean);
+  if (tokens.length < 2) return value;
+
+  const isAddressPart = (token: string): boolean => {
+    if (/^〒/.test(token)) return true;
+    if (/[都道府県]/.test(token) && /[市区町村郡]/.test(token)) return true;
+    if (/丁目|番地|[0-9０-９]+\s*[-−ー－]\s*[0-9０-９]+/.test(token)) return true;
+    return false;
+  };
+
+  const name = tokens.filter((token) => !isAddressPart(token)).join(" ").trim();
+  // 全部が住所だった(名前が無い)なら、消しすぎないよう元に戻す
+  return name || value;
+}
+
+/**
  * Google マップの URL から地点名を取る。
  * 取れなければ null(無理に埋めない)。
  */
@@ -61,14 +85,14 @@ export function googleMapsPlaceName(rawUrl: string): string | null {
   // /maps/place/<地点名>/@... が一番よくある形
   const fromPath = /\/maps\/place\/([^/@]+)/.exec(url.pathname);
   if (fromPath?.[1]) {
-    const name = decode(fromPath[1]);
+    const name = stripAddress(decode(fromPath[1]));
     if (looksLikeName(name)) return name;
   }
 
-  // ?q=<地点名> は検索リンクから来る
+  // ?q=<地点名> は検索リンクから来る。共有リンクはここに住所 + 店名で入る
   const query = url.searchParams.get("q");
   if (query) {
-    const name = decode(query);
+    const name = stripAddress(decode(query));
     if (looksLikeName(name)) return name;
   }
 

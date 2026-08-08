@@ -56,3 +56,22 @@ describe("短縮リンクの中継ページ", () => {
     expect(recoverTitle("https://maps.app.goo.gl/abc", "<html>Dynamic Link Not Found</html>")).toBeNull();
   });
 });
+
+describe("住所を落として店名だけにする", () => {
+  it("共有リンクの「郵便番号 + 住所 + 店名」から店名を取る", () => {
+    // 実際の共有 URL がこの形だった
+    const url =
+      "https://www.google.com/maps?q=" +
+      encodeURIComponent("〒171-0051 東京都豊島区長崎２丁目１−９ 東鮨");
+    expect(googleMapsPlaceName(url)).toBe("東鮨");
+  });
+
+  it("住所が無ければそのまま", () => {
+    expect(googleMapsPlaceName("https://maps.google.com/?q=喫茶まるも")).toBe("喫茶まるも");
+  });
+
+  it("判断がつかないものを消しすぎない", () => {
+    const url = "https://maps.google.com/?q=" + encodeURIComponent("東京タワー");
+    expect(googleMapsPlaceName(url)).toBe("東京タワー");
+  });
+})

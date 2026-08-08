@@ -1,0 +1,20 @@
+{
+  "name": "@soonish/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
+    "@soonish/db": "workspace:*",
+    "@soonish/domain": "workspace:*",
+    "fflate": "^0.8.3",
+    "node-html-parser": "^7.0.1",
+    "zod": "^3.24.1"
+  }
+}

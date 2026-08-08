@@ -1,0 +1,88 @@
+# Soonish — 実装エージェント向けガイド
+
+## まず読むもの
+
+**`docs/soonish-v1-design.md` が唯一の Source of Truth。** 実装判断はすべてこの設計書に従うこと。
+特に §0(設計原則)、§3.5(Liquid Glass 方針)、§20(実装ハンドオフガイド)、
+**§20.6(現在の実装状況と次の着手点)**。
+
+## 前提
+
+- Soonish = 「あとで使いたいもの」を最少操作で保存し、ChatGPT/Claude/Gemini/Grok から MCP 経由で利用できる個人 Context Layer。UX 原則は **「2 taps to remember. 0 taps to use.」**
+- UI はユーザー提供のモック画像が正。配色は cream / sage green / muted olive。AI 的表現(sparkle・ロボット)は禁止、AI 機能の文言は「相談」。
+
+## 現在地(2026-08-08)
+
+**M1〜M7 まで実装済み(TestFlight 配信を除く)。**
+サーバー 213 テスト / iOS SoonishCore 32 テスト通過、ビルド警告ゼロ。
+「保存 → 同期 → 検索 → MCP → 書き戻し承認」「Import(ZIP → プレビュー → 取り込み)」
+「コレクション(manual / smart)→ 範囲を絞った相談」をローカル実環境で通しで検証済み
+(設計書 §20.6 に結果)。
+
+**残っているのは、こちらの手が届かない 2 つが先頭。**
+1. Sign in with Apple の疎通(Apple Developer アカウントが要る)
+2. 公開 HTTPS へのデプロイと、ChatGPT / Claude からの MCP 実接続
+
+なお **MCP を使えるようにするために各 AI 社への申請は要らない**(ChatGPT Apps
+ディレクトリに載せる場合を除く)。根拠と各社の要件は設計書 §10.6。
+
+```
+server/   pnpm workspace。apps/{api,worker} + packages/{db,domain,adapters,mcp}
+ios/      XcodeGen。SoonishCore(Outbox/APIClient/SwiftData/Sync)+ SoonishUI + 4タブ + 共有シート
+docker/   pgvector + PGroonga 入りの Postgres イメージ
+```
+
+```bash
+cd server && ./scripts/setup-db.sh     # または docker compose -f docker/compose.yaml up -d
+cd server && pnpm typecheck && pnpm test
+pnpm --filter @soonish/db db:generate  # schema.ts を変えたら必須。CI が差分で落ちる
+cd ios && xcodegen generate            # Soonish.xcodeproj は生成物、コミットしない
+
+# シミュレータで起動するときはアドホック署名。CODE_SIGNING_ALLOWED=NO だと
+# entitlement が付かず、Keychain が -34018 でサインインごと失敗する
+xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO
+```
+
+## 確定済みの意思決定(再検討しない)
+
+- バックエンド: **TypeScript / Hono + Postgres(pgvector + PGroonga)+ Graphile Worker**、コンテナ実行(比較検討は設計書 §19)。
+- デプロイ: **Cloudflare は DNS / TLS / R2 まで。計算と DB は外**(設計書 §19.5)。
+  PGroonga がマネージド Postgres にも D1 にも入らないため、Workers に全部載せても
+  「Cloudflare だけ」にはならない。アップロードは `S3BlobStore` で R2 に置く。
+- iOS のバンドル ID は **`io.tmkch.soonish`**(`com.soonish.app` は他所が取得済みで登録できない)。
+  App Group は `group.io.tmkch.soonish`。Team は `7GU925RQ99`。
+- iOS: Swift 6 / SwiftUI / iOS 26+、**Liquid Glass はシステムコンポーネント優先**(タブバー・ナビバー・検索バーを自作しない)。タブは4つ: ホーム / ライブラリ / 検索 / プロフィール。
+- MCP: ステートレスコア + プロトコル世代折衝。**ChatGPT 向けの DCR と `search`/`fetch` エイリアスは削除禁止**(消すと ChatGPT から繋がらなくなる)。
+- Gemini 個人アプリは接続不可のまま出荷(feature flag off)。
+- AI 推定値(derived_contexts)とユーザー入力(note/intent 等)はデータモデル・API 表現の両方で分離。混ぜない。
+- Smart Collection は**実体化しない**(設計書 §7.2)。だから `evaluate_smart` ジョブは持たない。
+  件数だけキャッシュすると「3件と出ているのに開くと 5 件」になる。
+
+## 規約(要点)
+
+- Server: strict TS + zod。エラーは設計書 §15 の封筒形式。**DB アクセスは `ScopedRepo(userId)` 経由のみ** — 他人のデータが混ざる事故を型と実装の両方で防ぐ。
+- ジョブは冪等。**enrichment の失敗を保存の失敗にしない**(DerivedContext 不在は正常系)。
+- 統合テストは実 Postgres を使う。`fileParallelism: false`(DB を共有するため)。
+  **`afterAll` はファイルのトップレベルに置く。** describe の中に置くと最初の describe の
+  終了で接続が閉じ、後続が CONNECTION_ENDED で落ちる(3 回踏んだ)。
+- **API とワーカーで共有するパスを cwd 基準で解決しない。** 起動ディレクトリが違うので
+  同じ相対パスが別の場所を指す(Import のアップロードで踏んだ。設計書 §9.6)。
+- ユーザーに見せるエラー文面に例外の `String(error)` を混ぜない。内部のキーが露出する。
+- **`sql\`\`` の中にカラム参照を書かない。** テーブル文脈が無いので修飾なしの `"id"` に展開され、
+  別テーブルの同名列と突き合わされて黙って 0 件になる(コレクション件数で実際に踏んだ)。
+  相関サブクエリが要るときは、別クエリ + JS 側の突き合わせにする。
+- **導出値(件数など)を差分同期に載せない。** 行の `updated_at` が変わらないまま
+  中身だけ古くなる。画面側で取り直す(設計書 §7.2)。
+- iOS: **Share Extension は DB を開かない。** Outbox(App Group 上のファイル)に書くだけ(§3.4)。
+  SwiftData は App Group に置かない(entitlement 不在時に fatalError で即死するため。§20.6)。
+- **`NSExtensionPrincipalClass` は必ずモジュール名で修飾する**(`$(PRODUCT_MODULE_NAME).X`)。
+  裸のクラス名だと実行時に principal class が見つからず、共有シートが真っ白のまま固まる。
+  エラーはアプリのログではなく extensionkit のログにしか出ないので気づけない。
+  確認: `xcrun simctl spawn <device> log show --predicate 'process CONTAINS "SoonishShare"'`
+- **拡張の UI は何も待たずに描く。** 添付の読み込み(`loadItem`)や保存を await してから
+  画面を組み立てると、返ってこない提供元でシートが固まる。内容は後追いで埋める。
+- シートの「閉じる/決める」は**バツとチェックで統一**(`DismissButton` / `ConfirmButton`)。
+- iOS: @Observable MVVM、文言はモックの日本語を String Catalog に登録。
+- 設計と実装が乖離する判断をしたら、**先に設計書を更新**してから実装する(コミットに `[design]`)。

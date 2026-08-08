@@ -1,0 +1,22 @@
+# ローカル開発用。`docker compose up -d` で Postgres が立ち上がる。
+# Docker を使わない場合は server/scripts/setup-db.sh で
+# Homebrew の Postgres に同じ拡張を入れられる。
+services:
+  postgres:
+    build: ./postgres
+    environment:
+      POSTGRES_USER: soonish
+      POSTGRES_PASSWORD: soonish
+      POSTGRES_DB: soonish_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - soonish-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soonish"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  soonish-pgdata:

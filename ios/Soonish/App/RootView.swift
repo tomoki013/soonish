@@ -1,0 +1,53 @@
+import SwiftUI
+import SoonishCore
+import SoonishUI
+
+/// タブは 4 つで確定(設計書 §3.2)。順序はモック準拠。
+enum SoonishTab: Hashable {
+    case home, library, search, profile
+}
+
+struct RootView: View {
+    @Environment(SoonishEnvironment.self) private var environment
+    @State private var selection: SoonishTab = .home
+
+    var body: some View {
+        Group {
+            if environment.isSignedIn {
+                tabs
+            } else {
+                SignInScreen()
+            }
+        }
+        .task { await environment.refreshAuthState() }
+        // モックはライトのみ。ダーク配色が未定義のうちは固定する(設計書 §3.5)
+        .preferredColorScheme(.light)
+    }
+
+    private var tabs: some View {
+        TabView(selection: $selection) {
+            Tab("ホーム", systemImage: "house", value: SoonishTab.home) {
+                HomeScreen()
+            }
+            Tab("ライブラリ", systemImage: "book", value: SoonishTab.library) {
+                LibraryScreen()
+            }
+            // モックでは検索は 3 番目の通常タブ。iOS の Tab(role: .search) は
+            // 末尾に配置されてしまうため、モックの並びを優先して通常タブで宣言する
+            // (設計書 §3.5 の但し書き)。
+            Tab("検索", systemImage: "magnifyingglass", value: SoonishTab.search) {
+                SearchScreen()
+            }
+            Tab("プロフィール", systemImage: "person", value: SoonishTab.profile) {
+                ProfileScreen()
+            }
+        }
+        .tint(SoonishColor.accent)
+        // 保存物のブラウズが主目的なので、スクロール時はタブバーを畳んで画面を広く使う
+        .tabBarMinimizeBehavior(.onScrollDown)
+    }
+}
+
+#Preview {
+    RootView()
+}

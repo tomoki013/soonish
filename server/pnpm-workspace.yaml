@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# vitest / tsx が依存する esbuild はネイティブバイナリの postinstall が必要
+allowBuilds:
+  esbuild: true

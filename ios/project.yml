@@ -1,0 +1,99 @@
+# XcodeGen 設定。Soonish.xcodeproj は生成物なのでリポジトリに入れない。
+#   $ cd ios && xcodegen generate
+name: Soonish
+options:
+  bundleIdPrefix: io.tmkch
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    # Apple Developer の Team。実機ビルドと自動署名に要る。
+    # `security find-identity -v -p codesigning` か、既存の
+    # プロビジョニングプロファイルの TeamIdentifier から確認できる
+    DEVELOPMENT_TEAM: 7GU925RQ99
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_LANGUAGE: ja
+    SWIFT_EMIT_LOC_STRINGS: true
+
+packages:
+  SoonishCore:
+    path: Packages/SoonishCore
+  SoonishUI:
+    path: Packages/SoonishUI
+
+targets:
+  Soonish:
+    type: application
+    platform: iOS
+    sources:
+      - Soonish
+    dependencies:
+      - package: SoonishCore
+      - package: SoonishUI
+      - target: SoonishShare
+        embed: true
+    entitlements:
+      path: Soonish/Soonish.entitlements
+      properties:
+        # 本体と Share Extension が outbox を共有するためのコンテナ(設計書 §3.4)
+        com.apple.security.application-groups:
+          - group.io.tmkch.soonish
+        # 本番の唯一のサインイン経路(設計書 §11.1)
+        com.apple.developer.applesignin:
+          - Default
+        # 「AIからの更新」の通知(設計書 §12)。開発中は development、
+        # App Store 配信時は Xcode が production に差し替える
+        aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.tmkch.soonish
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_CFBundleDisplayName: Soonish
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+
+  SoonishShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - SoonishShare
+    dependencies:
+      - package: SoonishCore
+      - package: SoonishUI
+    entitlements:
+      path: SoonishShare/SoonishShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.io.tmkch.soonish
+    info:
+      path: SoonishShare/Info.plist
+      properties:
+        CFBundleDisplayName: Soonish
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          # Swift のクラスは**必ずモジュール名で修飾する**。裸のクラス名だと
+          # 実行時に principal class が見つからず、共有シートが真っ白のまま固まる
+          # (エラーはアプリ側ではなく extensionkit のログにしか出ないので気づきにくい)
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # Brief §4 のとおり Instagram / X / Safari / YouTube / TikTok /
+            # Google Maps / Reddit などから受け取れるようにする。
+            # 画像を宣言しないと、URL に画像を同梱して共有するアプリ(マップ・写真など)で
+            # Soonish が共有先に出てこない。旧実装で実際に踏んだ問題。
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.tmkch.soonish.share
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: true

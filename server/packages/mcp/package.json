@@ -1,0 +1,13 @@
+{
+  "name": "@soonish/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --build" },
+  "dependencies": {
+    "@soonish/db": "workspace:*",
+    "@soonish/domain": "workspace:*",
+    "zod": "^3.24.1"
+  }
+}

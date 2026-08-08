@@ -1,89 +1,98 @@
 # Soonish
 
-やりたいことを残す、ローカル保存の小さな棚アプリ（iOS / SwiftUI / SwiftData）。
+Web・SNS・写真・メモで見つけた「あとで使いたいもの」を最少操作で保存し、
+普段使っている AI(ChatGPT / Claude / Gemini / Grok)から使えるようにする、**個人 Context Layer**。
 
-核となる考え方は **「管理ではなく、忘れていた興味との再会」**。保存は最速で、理由を一言だけ残し、あとはアプリが日替わりで候補を返してくれる。
+Soonish 自身は AI チャットアプリにならない。ユーザーは「AI 用のデータベースを作っている」という感覚を持たず、
+普通に保存しているだけで Context が育つ — それが目指す体験。
 
-設計書: `soonish_design_spec_wireframes.md`（v0.1 Draft）をベースに、v1.2 で「再会」中心に再設計。
+> **2 taps to remember. 0 taps to use.**
 
-## 体験の柱（v1.2）
+## ドキュメント
 
-1. **サッと保存** — テキストやURLを貼るだけ。リンクは自動で分離され、ページタイトルも自動取得（`LinkPreviewService`）。Google Mapsリンクは貼るだけでMaps欄へ。**共有シート対応**（`SoonishShare` 拡張）: SafariやSNSから共有するだけで同じ棚に保存される（App Group 共有の SwiftData ストア）
-2. **「なんで気になった？」** — メモではなく理由として残す。定型チップ（美味しそう / 雰囲気が良さそう / おすすめされた…）＋自由入力。カード・詳細・再会カードすべてで理由が主役
-3. **ゆるい分類** — 「近いうち ⚡ / いつか 🌙 / 季節もの 🍃」の3つだけ。細かいタグ管理はさせない
-4. **再会** — ホーム最上部に「今日、これどう？」。日替わりで最大3件を再表示（`RediscoveryService`、日付シードの決定論的抽選で、古く眠っているものほど出やすい）
-5. **状態変更** — やった 🎉 / しまう（もう興味ない）/ 棚に戻す
-6. **初回オンボーディング** — 4ページのスワイプ式。各ページに実際のUIを模したミニイラスト（共有シートで選ぶ→フォームに入力／理由チップ／今日これどう？カードと棚グリッド／やった・しまうボタン）＋一言説明＋ページドット（`GuideIllustrations`はSF Symbols・角丸・カプセルだけで描いた素朴なワイヤーフレーム調、写真もグラデも使わない）。設定の「使い方」からいつでも同じ内容を再確認できる（`hasSeenOnboarding`、`AppGuideContent`を共用）
-7. **規約・ポリシー** — 利用規約とプライバシーポリシーの全文をアプリ内で表示（10言語）。Web版は soonish.tmkch.io/terms・/privacy
+| | |
+|---|---|
+| **設計書(Source of Truth)** | [`docs/soonish-v1-design.md`](docs/soonish-v1-design.md) |
+| 実装ガイド(マイルストーン・規約・ハマりどころ) | 設計書 §20 |
+| 実装エージェント向け要約 | [`CLAUDE.md`](CLAUDE.md) |
+
+実装判断はすべて設計書に従う。設計と実装が乖離する判断をしたときは、**先に設計書を更新**してから実装する。
 
 ## 構成
 
-- **UI:** SwiftUI（iOS 17+）
-- **保存:** SwiftData（端末内のみ、サーバー送信なし）
-- **ローカライズ:** String Catalog（英語デフォルト + 日本語 / 簡体字中国語 / 繁体字中国語 / 韓国語 / スペイン語 / フランス語 / ドイツ語 / ブラジルポルトガル語 / イタリア語）。個数・URL・ブランド名はアイコン＋そのまま表記にして翻訳対象を削減
-- **バックアップ:** JSON 書き出し / 追加読み込み
-
 ```
-Soonish/
-  App/           SoonishApp（外観モード適用）, RootView（起動画面 → メイン切替）
-  Models/        WantItem（reason付き）, ShelfCategory（icon付き）, WantStatus, WantTiming, ShelfColor
-  Views/
-    Launch/      毎回表示する起動画面（0.9秒フェード）
-    Onboarding/  初回説明（4ページ・イラスト付き）と設定内「使い方」で共用するガイド文言・イラスト
-    Shelf/       ホーム（今日これどう？の1枚ページング + 棚タイル + やった/しまったリンク）
-    Add/         のこすシート（リンク自動分離 / なんで？チップ / いつごろ？ / 棚チップ）
-    Category/    棚の中身（背景にカテゴリ色をうっすら）
-    ShelfEdit/   棚の追加・名前変更・色・アイコン・並び替え・削除
-    Item/        アイテムカード / 詳細（なんで？を大きく表示）/ 編集
-    Find/        さがす（自動フォーカス、タイトル・理由・メモ・URL・棚名の検索）
-    Library/     やったもの（お祝いヘッダー付き）/ しまったもの
-    Settings/    設定（外観・言語・バックアップ・規約/ポリシー）
-  Components/    下部固定ナビ、空状態、控えめグラス、のこしましたトースト
-  Services/      初期棚シード、再会抽選、リンクタイトル取得、JSONバックアップ、
-                 Google Mapsリンク検証、デモデータ（DEBUGのみ）
-  Localization/  Localizable.xcstrings
-SoonishShare/    共有シート拡張（Models/pickers/Localization を共用）
+docs/         設計書
+server/       TypeScript / Hono + Postgres(pgvector + PGroonga)+ Graphile Worker
+  apps/api        REST(iOS 用)+ MCP Server(AI 用)+ OAuth 2.1 AS
+  apps/worker     メタデータ取得 / enrichment / embedding / Import
+  packages/db     drizzle スキーマ・マイグレーション
+  packages/domain Domain Services(REST と MCP が共有)
+ios/          Swift 6 / SwiftUI / iOS 26+(Liquid Glass)
+  Soonish         アプリ本体(ホーム / ライブラリ / 検索 / プロフィール)
+  SoonishShare    共有シート拡張(保存は2操作以内)
+  Packages/       SoonishCore(モデル・同期)/ SoonishUI(デザイントークン)
+legacy-v0/    旧スキャフォールド(別プロダクト)。設計書 §20.6 参照
 ```
 
-データは App Group（`group.com.soonish.app`）内の SwiftData ストアに保存され、本体と共有拡張で共通。
+## 開発
 
-## Xcode プロジェクトの生成（Mac で実行）
+### 必要なもの
 
-このリポジトリはソース一式 + [XcodeGen](https://github.com/yonaskolb/XcodeGen) の `project.yml` を含みます。
+- Node 24 / pnpm 11
+- Xcode 26 以上(iOS 26 / Swift 6.2 tools)
+- XcodeGen (`brew install xcodegen`)
+- Postgres 16 + pgvector + PGroonga(サーバーを動かす場合)
 
-```sh
-brew install xcodegen
+### サーバー
+
+```bash
+# Postgres(pgvector + PGroonga)。どちらか一方
+docker compose -f docker/compose.yaml up -d
+cd server && ./scripts/setup-db.sh   # Homebrew の Postgres を使う場合
+
+cd server
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm dev:api                              # http://localhost:8787/health
+```
+
+スキーマ(`packages/db/src/schema.ts`)を変更したら必ずマイグレーションを再生成する。
+忘れると CI が差分を検出して落ちる。
+
+```bash
+pnpm --filter @soonish/db db:generate
+DATABASE_URL=postgres://... pnpm --filter @soonish/db db:migrate
+```
+
+### iOS
+
+`Soonish.xcodeproj` は XcodeGen の生成物なのでリポジトリに入れない。
+
+```bash
+cd ios
 xcodegen generate
 open Soonish.xcodeproj
+
+cd Packages/SoonishCore && swift test
 ```
 
-XcodeGen を使わない場合は、Xcode で新規 iOS App（SwiftUI / SwiftData なしテンプレートで可）を作成し、`Soonish/` フォルダの中身をターゲットに追加してください。日本語ローカライズはプロジェクト設定の Localizations に Japanese を追加すると有効になります。
+## 進捗
 
-## 実装メモ（設計書との対応）
+設計書 §20.3 のマイルストーン順に、縦に薄く通して実装する。
 
-- 起動画面は毎回約0.9秒表示してフェードアウト（§11）
-- 下部ナビは固定・アイコンのみ・上端に薄い境界線・中央の＋のみ軽く強調（§5.3）
-- 棚削除時、中のアイテムは内部システム棚「未分類」へ移動（§8.5）。未分類はアイテムがある時だけ棚画面に表示
-- Google Mapsリンク欄は `google.com/maps` / `maps.google.com` / `maps.app.goo.gl` のみ受け付け、それ以外は「Google Mapsのリンクだけ入れられます。」を表示（§9.2）
-- バックアップは `soonish-backup-YYYY-MM-DD.json`、読み込みは追加インポートで既存IDはスキップ（§21）
-- 色は `colorId` 経由で解決し、将来のダークモード対応に備えてハードコードしない（§25.2）
-- 通知・Widget・AIは現時点でスコープ外（§2.4）。ダークモード切替と Share Extension はその後のリワークで実装済み
+**サーバーは M1〜M5 相当まで実装済み(129 テスト)。iOS は保存の縦串と AI ピッカーまで。**
+「保存 → 同期 → 検索 → MCP 経由で AI が読む → 書き戻しを承認」までローカル実環境で通しで検証済み。
+詳細・検証結果・次の着手点は設計書 §20.6。
 
-## 追加実装（v1スコープ外だが体験を変えないもの）
+- [x] **M0** モノレポ整備(server workspace / iOS 骨格 / デザイントークン / CI)
+- [x] **M1** 保存の縦串(保存 / 差分同期 / Outbox / Share Extension)— SIWA の疎通のみ未確認
+- [x] **M2** Context の縦串 — サーバー(メタデータ取得 / enrichment / embedding)/ ⬜ iOS 詳細画面
+- [x] **M3** 検索とコレクション — サーバー(ハイブリッド検索 / 再発見 / 関連)/ ⬜ iOS 画面・Smart Collections 評価器
+- [x] **M4** MCP + OAuth(ステートレス MCP / OAuth 2.1 AS / AI ピッカー + 接続チュートリアル)/ ⬜ 実クライアント接続確認
+- [x] **M5** Write-back(write ツール / 承認キュー / 承認 API)/ ⬜ APNs・iOS 承認 UI
+- [ ] **M6** Import(Instagram / Google / X / 汎用ファイル)
+- [ ] **M7** 仕上げ(Plus 入口 / アクセシビリティ / TestFlight)
 
-- **システム追従のダークモード**（§27.4）: 切替UIは方針どおり出さず、`ShelfColor` がライト/ダークで色を出し分け。その他はシステムカラーで自動対応
-- **棚別の空状態文言**（§22.3）: 初期名のままの棚にはその棚専用の文言、名前を変えた棚・自作の棚には共通文言
-- **「のこしました」トースト**（§13.2 で任意扱い）: 保存後に下部へ静かにフェード表示（約1.4秒、音・バウンドなし）
-
-## UI/UX 刷新（v1.1）
-
-- 棚カードは色グラデ＋アイコン＋大きめの数字のタイル。各棚は `iconId` を持ち、棚編集でアイコンも選べる（既存データにはシード名からバックフィル）
-- 棚画面に「やったもの / しまったもの」カードを常設。完了の振り返りに1タップで届く
-- アイテムカードに棚色のアクセントバーと気になる度アイコン（いつか=月 / そのうち=葉 / かなり=炎 / 今すぐ=稲妻）
-- さがすタブを開くと検索欄に自動フォーカスしてキーボードが開く。のこすシートもタイトル欄に自動フォーカス
-- 下部ナビの＋はグラデーションの主役ボタン。「やった」は緑グラデ＋成功ハプティクス
-- DEBUG限定の起動引数: `-demoData`（サンプル投入）、`-tabFind` / `-openAdd` / `-routeDone` / `-routeItem` / `-routeCategory` / `-routeSettings` / `-routePrivacy` / `-routeHowTo`（スクリーンショット用の画面直行）、`-onboardingPage N`（オンボーディングの指定ページへ）。`-hasSeenOnboarding YES` でオンボーディングを飛ばせる
-
-## 設計書からの意図的な簡略化
-
-- 設定内のプライバシーポリシーURLとお問い合わせ先はプレースホルダ。App Store 提出前に差し替えてください
+**次の最優先は Sign in with Apple。** ここが通ると iOS から実データが見えるようになり、
+残りの画面実装が一気に進む(サーバー API は全て動いている)。

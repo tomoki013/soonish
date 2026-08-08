@@ -6,22 +6,114 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    runs-on: macos-15
+  server:
+    name: Server (typecheck + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      # 統合テストは pgvector と PGroonga の両方を必要とする。
+      # 公式イメージには入っていないので、リポジトリの Dockerfile から組む
+      # (ローカル・CI・本番で同じ土台を使うため)。
+      - name: Postgres(pgvector + PGroonga)を起動
+        working-directory: .
+        run: |
+          docker build -t soonish-postgres docker/postgres
+          docker run -d --name soonish-postgres \
+            -e POSTGRES_USER=soonish -e POSTGRES_PASSWORD=soonish -e POSTGRES_DB=soonish_test \
+            -p 5432:5432 soonish-postgres
+          for i in $(seq 1 60); do
+            docker exec soonish-postgres pg_isready -U soonish && break
+            sleep 2
+          done
+          docker exec soonish-postgres psql -U soonish -d soonish_test \
+            -c 'create extension if not exists "vector"; create extension if not exists "pgroonga";'
 
-      - name: Install XcodeGen
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://soonish:soonish@localhost:5432/soonish_test
+        run: >
+          pnpm test
+          --reporter=default --reporter=json
+          --outputFile.json=../vitest-report.json
+
+      # DB が用意できていないと統合テストは静かにスキップされる。
+      # 「緑だが実は何も検証していない」を防ぐため、スキップ 0 件を明示的に確認する
+      - name: 統合テストがスキップされていないことを確認
+        working-directory: .
+        run: |
+          skipped=$(node -e "
+            const r = require('./vitest-report.json');
+            const n = r.testResults.flatMap(f => f.assertionResults)
+              .filter(t => t.status === 'pending' || t.status === 'skipped').length;
+            console.log(n);
+          ")
+          if [ "$skipped" != "0" ]; then
+            echo "::error::統合テストが $skipped 件スキップされました。Postgres(pgvector/PGroonga)が使えていない可能性があります"
+            exit 1
+          fi
+
+      - name: マイグレーションがスキーマと一致しているか確認
+        # schema.ts を変更したのに db:generate を忘れた PR を落とす。
+        # 差分は「新規ファイルの追加」として現れるので untracked も見る必要がある
+        run: |
+          pnpm --filter @soonish/db db:generate
+          drift=$(git status --porcelain -- packages/db/migrations)
+          if [ -n "$drift" ]; then
+            echo "::error::schema.ts の変更が migrations に反映されていません。'pnpm db:generate' を実行してコミットしてください"
+            echo "$drift"
+            exit 1
+          fi
+
+  ios:
+    name: iOS (build + package tests)
+    # Xcode 26 以上が必要(iOS 26 / Liquid Glass / Swift 6.2 tools)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode バージョン確認
+        run: |
+          xcodebuild -version
+          major=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$major" -lt 26 ]; then
+            echo "::error::Xcode 26 以上が必要です(検出: $major)。ランナーの macOS イメージを更新してください"
+            exit 1
+          fi
+
+      - name: XcodeGen をインストール
         run: brew install xcodegen
 
-      - name: Generate Xcode project
+      - name: Xcode プロジェクトを生成
         run: xcodegen generate
 
-      - name: Build (Soonish + SoonishShare)
+      - name: ビルド(Soonish + SoonishShare)
         run: |
           set -o pipefail
           xcodebuild build \
@@ -30,3 +122,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
+
+      - name: SoonishCore のテスト
+        working-directory: ios/Packages/SoonishCore
+        run: swift test

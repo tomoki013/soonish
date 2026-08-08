@@ -1,0 +1,21 @@
+{
+  "name": "@soonish/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --build",
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@soonish/adapters": "workspace:*",
+    "@soonish/db": "workspace:*",
+    "@soonish/domain": "workspace:*",
+    "graphile-worker": "^0.16.6",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3"
+  }
+}

@@ -19,9 +19,14 @@
 「コレクション(manual / smart)→ 範囲を絞った相談」をローカル実環境で通しで検証済み
 (設計書 §20.6 に結果)。
 
-**残っているのは、こちらの手が届かない 2 つが先頭。**
-1. Sign in with Apple の疎通(Apple Developer アカウントが要る)
-2. 公開 HTTPS へのデプロイと、ChatGPT / Claude からの MCP 実接続
+**本番は稼働中: `https://soonish.fly.dev`**(Fly.io 東京。手順は `docs/deploy.md`)。
+アプリは Debug=ローカル / Release=本番に自動で切り替わる。
+
+**残っているのは実機とアカウントが要るもの。**
+1. Sign in with Apple の疎通(実機から)
+2. ChatGPT / Claude からの MCP 実接続
+3. 端末側 AI の推論(シミュレータに Apple Intelligence が無い)
+4. R2 のバケット作成(未設定。Import だけが動かない)
 
 なお **MCP を使えるようにするために各 AI 社への申請は要らない**(ChatGPT Apps
 ディレクトリに載せる場合を除く)。根拠と各社の要件は設計書 §10.6。

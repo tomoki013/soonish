@@ -51,14 +51,25 @@ targets:
         # 「AIからの更新」の通知(設計書 §12)。開発中は development、
         # App Store 配信時は Xcode が production に差し替える
         aps-environment: development
+    info:
+      path: Soonish/Info.plist
+      properties:
+        CFBundleDisplayName: Soonish
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # 接続先。SoonishConfiguration.fromBundle がこれを読む。
+        # **Debug はローカル、Release は本番**にして、実機に流したものが
+        # 手元のサーバーを向いている事故を防ぐ
+        SoonishAPIBaseURL: $(SOONISH_API_BASE_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.tmkch.soonish
         TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: Soonish
-        INFOPLIST_KEY_UILaunchScreen_Generation: true
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      configs:
+        debug:
+          SOONISH_API_BASE_URL: http://localhost:8787
+        release:
+          SOONISH_API_BASE_URL: https://soonish.fly.dev
 
   SoonishShare:
     type: app-extension

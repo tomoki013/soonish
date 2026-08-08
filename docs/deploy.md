@@ -200,10 +200,20 @@ fly deploy server --config fly.toml --app soonish
 
 ---
 
-## 接続先を切り替える
+## 接続先の切り替え(設定済み)
 
-iOS 側の API のベース URL を本番に向ける。デプロイのたびに変えるものではないので、
-`SoonishEnvironment` の既定値を変更する。
+**Debug はローカル、Release は本番**に自動で切り替わる。
+`project.yml` の `SOONISH_API_BASE_URL` を configuration ごとに持たせ、
+Info.plist の `SoonishAPIBaseURL` 経由で `SoonishConfiguration.fromBundle` が読む。
+
+手で切り替えないのが要。実機に流したビルドが手元のサーバーを向いていると、
+「実機で動かない」の原因がしばらく分からない。
+
+確認:
+
+```bash
+plutil -extract SoonishAPIBaseURL raw <ビルド成果物>/Soonish.app/Info.plist
+```
 
 MCP の URL は `https://soonish.fly.dev/mcp`。
 アプリの「いつものAI」から出るチュートリアルにこの URL が表示される。

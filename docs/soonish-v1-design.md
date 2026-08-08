@@ -1156,6 +1156,7 @@ ios/                          ビルド警告ゼロ。SoonishCore 32 テスト�
 
 | 項目 | 状態 | 理由 |
 |---|---|---|
+| **本番デプロイ** | ✅ 完了(2026-08-08) | Fly.io 東京。`https://soonish.fly.dev`。API 2 台 + ワーカー 1 台 + Postgres(PGroonga 4.0.6 / pgvector 0.8.6)。OAuth ディスカバリ・MCP の 401+`WWW-Authenticate`・dev-auth 封鎖を確認済み |
 | **Sign in with Apple の疎通** | 未確認 | Apple Developer アカウントと App ID / Services ID / キーが要る。iOS 側のボタンと検証ロジックは実装済みで、**開発用サインイン(`DEV_AUTH_ENABLED=1`、localhost 限定)で迂回して開発を進められる状態**にしてある |
 | MCP の実クライアント接続 | 未確認 | ChatGPT / Claude から繋ぐには公開 HTTPS デプロイが必要。プロトコル層はテストと手動で検証済み |
 | APNs 送信 | 未実装 | 証明書が要る。承認キューと承認 UI は動作確認済み |

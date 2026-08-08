@@ -2,6 +2,11 @@
 
 設計の根拠は `soonish-v1-design.md` §19.5。ここは手順だけ。
 
+**すべてリポジトリのルート(`soonish/`)から実行する。**
+`fly` は cwd の `fly.toml` を暗黙に読むため、実行場所によって挙動が変わる。
+それを避けるために、以下では **`--config` と `--app` を毎回明示**してある。
+`cd` を前提にしない。
+
 ## なぜコンテナが要るのか
 
 **PGroonga。** 日本語の語彙検索(§8)の中核で、これが無いと
@@ -14,42 +19,64 @@
 `server/docker/postgres/Dockerfile`。ここがコンテナ必須の唯一の理由で、
 API とワーカーは Node が動けばどこでもよい(Fly が結局コンテナなので揃えてある)。
 
-**捨てる選択肢もある。** PGroonga をやめれば全部マネージドに載る。
-ただし日本語検索は Postgres 標準の FTS(日本語のトークナイザが無い)に落ちるので、
-検索の質が製品の芯ごと落ちる。v1 では採らない。
-
 ---
 
-## 1 回だけの準備
+## 0. 準備
 
 ```bash
 brew install flyctl && fly auth login
 ```
 
-### DB を立てる
+`fly launch` は使わない。対話的でうるさく、既存の `fly.toml` を書き換えることがある。
+代わりに `fly apps create` で作って `fly deploy` で配る。
+
+---
+
+## 1. DB を立てる
 
 ```bash
-cd server
-fly launch --no-deploy --name soonish-db --region nrt --config docker/postgres/fly.toml
-fly volumes create pgdata --size 10 --region nrt -a soonish-db
-fly secrets set POSTGRES_PASSWORD="$(openssl rand -base64 24)" -a soonish-db
-fly deploy -a soonish-db --config docker/postgres/fly.toml --dockerfile docker/postgres/Dockerfile
+fly apps create soonish-db
 ```
 
-**外に公開しない。** Fly の内部ネットワークからだけ届けばよい。
+```bash
+fly volumes create pgdata --size 10 --region nrt --app soonish-db --yes
+```
 
-### R2 のバケットを作る
+```bash
+fly secrets set POSTGRES_PASSWORD="$(openssl rand -base64 24)" --app soonish-db
+```
+
+パスワードはこの後 `DATABASE_URL` に使うので控えておく。忘れたら:
+
+```bash
+fly secrets list --app soonish-db
+```
+(値は見えない。分からなくなったら set し直して DATABASE_URL も更新する)
+
+```bash
+fly deploy server/docker/postgres --config server/docker/postgres/fly.toml --app soonish-db
+```
+
+**外に公開しない。** Fly の内部ネットワーク(`.internal`)からだけ届けばよい。
+
+---
+
+## 2. R2 のバケットを作る
 
 Cloudflare ダッシュボード → R2 → バケット作成(例 `soonish-imports`)。
 API トークンは **Object Read & Write** で発行する。
 
-### API とワーカーを立てる
+---
+
+## 3. API とワーカーを立てる
 
 ```bash
-fly launch --no-deploy --name soonish --region nrt
+fly apps create soonish
+```
 
+```bash
 fly secrets set \
-  DATABASE_URL="postgres://soonish:<上で作ったパスワード>@soonish-db.internal:5432/soonish" \
+  DATABASE_URL="postgres://soonish:<1で作ったパスワード>@soonish-db.internal:5432/soonish" \
   JWT_SIGNING_SECRET="$(openssl rand -base64 32)" \
   API_BASE_URL="https://soonish.fly.dev" \
   BLOB_S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com" \
@@ -57,29 +84,56 @@ fly secrets set \
   BLOB_S3_ACCESS_KEY_ID="..." \
   BLOB_S3_SECRET_ACCESS_KEY="..." \
   BLOB_S3_REGION="auto" \
-  -a soonish
-
-fly deploy -a soonish
+  --app soonish
 ```
 
-`API_BASE_URL` は **OAuth の issuer になる**。独自ドメインに移すときは
-ここも変える(発行済みのトークンは issuer が変わると無効になる)。
-
-### マイグレーション
+`API_BASE_URL` は **OAuth の issuer になる**。独自ドメインに移すときはここも変える
+(発行済みのトークンは issuer が変わると無効になる)。
 
 ```bash
-fly ssh console -a soonish -C "pnpm --filter @soonish/db db:migrate"
+fly deploy server --config server/fly.toml --app soonish
 ```
 
-拡張の作成もこのコマンドが行う(`packages/db/src/migrate.ts`)。
+---
 
-### cleanup を定期実行する
+## 4. マイグレーション
+
+```bash
+fly ssh console --app soonish --command "pnpm --filter @soonish/db db:migrate"
+```
+
+拡張(pgvector / PGroonga)の作成もこのコマンドが行う(`packages/db/src/migrate.ts`)。
+
+---
+
+## 5. 動作確認
+
+```bash
+curl https://soonish.fly.dev/health
+```
+
+`revision` がデプロイした版か確認する。
+
+```bash
+fly status --app soonish
+```
+
+**api と worker の両方が running になっていること。** ワーカーが落ちていると
+保存はできるのにメタデータも AI 推定も付かない、という分かりにくい壊れ方をする。
+
+```bash
+fly logs --app soonish
+```
+
+---
+
+## 6. cleanup を定期実行する
 
 期限切れの scope / 認可コード / トークンと、孤児になったアップロードを掃除する。
 1 日 1 回で足りる。
 
 ```bash
-fly machine run . --schedule daily -a soonish \
+fly machine run . --schedule daily --app soonish \
   --command "pnpm --filter @soonish/worker exec tsx -e \
     'import {makeWorkerUtils} from \"graphile-worker\";
      const u = await makeWorkerUtils({connectionString: process.env.DATABASE_URL});
@@ -91,19 +145,11 @@ fly machine run . --schedule daily -a soonish \
 ## 毎回のデプロイ
 
 ```bash
-cd server && fly deploy -a soonish
+fly deploy server --config server/fly.toml --app soonish
 ```
 
 `fly.toml` の `[processes]` で API とワーカーが同じイメージから立ち上がる。
 **版がずれないのが要**で、別々のアプリにすると片方だけ古い状態が起きる。
-
-### 確認
-
-```bash
-curl https://soonish.fly.dev/health          # revision がデプロイした版か
-fly logs -a soonish
-fly status -a soonish                         # api と worker の両方が動いているか
-```
 
 ---
 
@@ -119,6 +165,8 @@ MCP の URL は `https://soonish.fly.dev/mcp`。
 
 ## 落とし穴
 
+- **`fly` は cwd の `fly.toml` を暗黙に読む。** `--config` と `--app` を毎回書く。
+  書かずにルートから叩くと `missing an app name` で止まる(実際に踏んだ)。
 - **`DEV_AUTH_ENABLED` を本番に置かない。** 置いてもサーバー側の多重ガードが
   localhost 以外で拒否するが、そもそも渡さない(`apps/api/src/auth/dev-auth.ts`)。
 - **`min_machines_running` を 0 にしない。** MCP クライアントは前触れなく叩きに来る。

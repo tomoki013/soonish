@@ -13,6 +13,7 @@ export {
   type Actor,
   type BlobStore,
   type Clock,
+  type JobOptions,
   type JobQueue,
 } from "./ports.js";
 
@@ -63,6 +64,13 @@ export {
 } from "./services/search-service.js";
 export { DiscoveryService } from "./services/discovery-service.js";
 export { CleanupService, type CleanupResult } from "./services/cleanup-service.js";
+export {
+  DEVICE_PIPELINE_VERSION,
+  EnrichmentService,
+  deviceEnrichmentSchema,
+  type DeviceEnrichment,
+  type EnrichmentCandidate,
+} from "./services/enrichment-service.js";
 export {
   ScopeService,
   type IssuedScope,

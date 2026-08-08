@@ -32,6 +32,12 @@ export interface ItemServiceDeps {
   db: Database;
   jobs: JobQueue;
   clock?: Clock;
+  /**
+   * サーバー側 enrich を遅らせる時間。端末(Apple Foundation Models)が
+   * 先に推定を付けられるように猶予を置く(設計書 §5.5)。
+   * 端末が付けていればサーバー側は何もせず終わる。
+   */
+  enrichGraceMs?: number;
 }
 
 /**
@@ -77,15 +83,20 @@ export function inferSourceService(url: string | undefined, declared?: string): 
   return "web";
 }
 
+/** 既定の猶予。端末が起動していれば数秒で終わるが、余裕を見て 5 分 */
+export const DEFAULT_ENRICH_GRACE_MS = 5 * 60 * 1000;
+
 export class ItemService {
   private readonly db: Database;
   private readonly jobs: JobQueue;
   private readonly clock: Clock;
+  private readonly enrichGraceMs: number;
 
   constructor(deps: ItemServiceDeps) {
     this.db = deps.db;
     this.jobs = deps.jobs;
     this.clock = deps.clock ?? systemClock;
+    this.enrichGraceMs = deps.enrichGraceMs ?? DEFAULT_ENRICH_GRACE_MS;
   }
 
   private repo(userId: string): SavedItemRepo {
@@ -154,7 +165,11 @@ export class ItemService {
       if (input.url) {
         await this.jobs.add("fetch_metadata", { itemId: row.id, userId });
       } else {
-        await this.jobs.add("enrich", { itemId: row.id, userId });
+        await this.jobs.add(
+          "enrich",
+          { itemId: row.id, userId },
+          { runAfterMs: this.enrichGraceMs },
+        );
       }
     } else if (input.note ?? input.intent) {
       // 同一 id の再送で、あとから任意入力だけ届いたケース(Share Extension の +1 操作)

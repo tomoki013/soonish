@@ -20,6 +20,12 @@ struct RootView: View {
             }
         }
         .task { await environment.refreshAuthState() }
+        // 端末側 AI で推定する(設計書 §5.5)。対応端末なら無料で済み、
+        // 対応していなければ何もせず、猶予のあとサーバー側が拾う
+        .task(id: environment.isSignedIn) {
+            guard environment.isSignedIn else { return }
+            await OnDeviceEnricher(api: environment.api).run()
+        }
         // モックはライトのみ。ダーク配色が未定義のうちは固定する(設計書 §3.5)
         .preferredColorScheme(.light)
     }

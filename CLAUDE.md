@@ -59,6 +59,9 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
 - AI 推定値(derived_contexts)とユーザー入力(note/intent 等)はデータモデル・API 表現の両方で分離。混ぜない。
 - Smart Collection は**実体化しない**(設計書 §7.2)。だから `evaluate_smart` ジョブは持たない。
   件数だけキャッシュすると「3件と出ているのに開くと 5 件」になる。
+- AI 推定は**端末(Apple Foundation Models)が先、サーバー(Claude)が取りこぼしを拾う**(§5.5)。
+  置き換えない — 非対応端末・MCP 経由の保存・Import が穴になる。
+  出所は `derived_contexts.generated_by` に必ず残す。
 
 ## 規約(要点)
 

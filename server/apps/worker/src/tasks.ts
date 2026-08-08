@@ -22,12 +22,19 @@ import {
 import {
   CleanupService,
   ContextRepo,
+  EnrichmentService,
   SavedItemRepo,
   buildDedupeKey,
   normalizeUrl,
   type ParsedImport,
 } from "@soonish/domain";
 import type { WorkerContext } from "./context.js";
+
+/**
+ * サーバー側 enrich を遅らせる時間。
+ * 端末が先に推定を付けられるようにするための猶予(設計書 §5.5)。
+ */
+const ENRICH_GRACE_MS = Number(process.env["ENRICH_GRACE_MS"] ?? 5 * 60 * 1000);
 
 const itemPayloadSchema = z.object({
   itemId: z.string().uuid(),
@@ -66,10 +73,18 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
     const item = await items.findById(itemId);
     if (!item || item.deletedAt) return;
 
+    // 端末(Apple Foundation Models)が先に付けていれば、ここは何もしない。
+    // 無料・オンデバイス側を優先し、API コストを払わない(設計書 §5.5)
+    if (await new EnrichmentService(ctx.db, userId).hasDerived(itemId)) {
+      helpers.logger.info(`enrich skipped for ${itemId}: 端末側で推定済み`);
+      await ctx.jobs.add("embed", { itemId, userId });
+      return;
+    }
+
     const source = await contexts.getSource(itemId);
     const url = source?.originalUrl;
     if (!url) {
-      await ctx.jobs.add("enrich", { itemId, userId });
+      await ctx.jobs.add("enrich", { itemId, userId }, { runAfterMs: ENRICH_GRACE_MS });
       return;
     }
 
@@ -117,7 +132,7 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
       await contexts.mergeSourceMetadata(itemId, { fetchError: reason });
     }
 
-    await ctx.jobs.add("enrich", { itemId, userId });
+    await ctx.jobs.add("enrich", { itemId, userId }, { runAfterMs: ENRICH_GRACE_MS });
   };
 }
 

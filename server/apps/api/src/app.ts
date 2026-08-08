@@ -9,6 +9,7 @@ import { AppError, toErrorEnvelope } from "@soonish/domain";
 import type { ApiDeps, AppVariables } from "./deps.js";
 import { requireAuth } from "./middleware/auth.js";
 import { authRoutes } from "./routes/auth.js";
+import { enrichRoutes } from "./routes/enrich.js";
 import { importRoutes } from "./routes/import.js";
 import { itemRoutes } from "./routes/items.js";
 import { connectionRoutes } from "./routes/connections.js";
@@ -62,6 +63,7 @@ export function createApp(deps: ApiDeps): Hono<{ Variables: AppVariables }> {
   authed.route("/items", itemRoutes(deps));
   authed.route("/sync", syncRoutes(deps));
   authed.route("/imports", importRoutes(deps));
+  authed.route("/enrich", enrichRoutes(deps));
   authed.route("/", libraryRoutes(deps));
   authed.route("/", connectionRoutes(deps));
   app.route("/v1", authed);

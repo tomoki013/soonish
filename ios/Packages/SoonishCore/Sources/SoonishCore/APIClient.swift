@@ -248,6 +248,11 @@ public actor APIClient {
         try await send(path: path, method: "POST", body: body)
     }
 
+    /// 204 を返すエンドポイント用。戻り値の型を推論させられないので分けてある
+    public func postExpectingNoContent(path: String, body: some Encodable) async throws {
+        _ = try await sendRaw(path: path, method: "POST", body: body)
+    }
+
     /// 本文を組み立て済みで送る(multipart 等)。Import のアップロードが使う
     public func upload<Response: Decodable>(
         path: String,

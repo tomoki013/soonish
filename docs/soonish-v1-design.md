@@ -543,6 +543,37 @@ SavedItem
 
 ## 7. Status / Outcome / Collections
 
+### 5.5 AI 推定を端末で行う(2026-08-08 決定)
+
+**Apple Foundation Models(iOS 26)で先に推定し、サーバーは取りこぼしを拾う。**
+
+理由: enrichment は要約・分類・タグ付けで、3B 級のオンデバイスモデルが得意な領域。
+無料・オンデバイスで済むぶん API コストが実質ゼロになり、プライバシーの立て付けとも合う。
+
+```
+保存 → fetch_metadata(サーバー)
+      → 端末が GET /v1/enrich/pending で材料を取り、推定して POST /v1/enrich/items/:id
+      → 猶予(既定 5 分)後に enrich ジョブ。すでに derived があれば何もせず終わる
+```
+
+**置き換えではなく併用にする理由 3 つ:**
+
+1. Apple Intelligence 非対応の端末が必ずある(iOS 26 の対象より狭い)
+2. MCP 経由で AI が保存したものは、アプリが起動していないと推定されない
+3. Import の 2 万件をオンデバイスで回すのは現実的でない
+
+**出所を必ず残す。** `derived_contexts.generated_by` に
+`apple-on-device/device-v1` か `claude-*/enrich-v1` が入る。
+これが無いと品質を比べることも世代を入れ替えることもできない。
+
+**端末に渡す材料に User Context を入れない。** サーバー側と同じ原則(§5)。
+`GET /v1/enrich/pending` はページ由来の情報しか返さない(テストで固定済み)。
+
+`type` は端末に判定させない。`ItemType` の語彙はサーバー側の定義であり、
+アプリの更新が遅れた端末が古い語彙を送ってくると壊れるため。
+
+---
+
 ### 7.1 Status
 - 遷移: `saved → planned → done`(任意の順スキップ可)。`archived_at` は直交。
 - 表示文言は `type × status` 辞書(行く予定/行った、買う予定/買った、…)。

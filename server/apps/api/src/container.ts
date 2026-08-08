@@ -40,8 +40,12 @@ export async function createContainer(env: Env): Promise<Container> {
   // ジョブ投入は Postgres 経由なので、ワーカーが動いていなくても投入自体は成功する
   const workerUtils: WorkerUtils = await makeWorkerUtils({ connectionString: env.DATABASE_URL });
   const jobs: JobQueue = {
-    async add(taskName, payload) {
-      await workerUtils.addJob(taskName, payload);
+    async add(taskName, payload, options) {
+      await workerUtils.addJob(taskName, payload, {
+        ...(options?.runAfterMs
+          ? { runAt: new Date(Date.now() + options.runAfterMs) }
+          : {}),
+      });
     },
   };
 

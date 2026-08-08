@@ -37,8 +37,10 @@ if (!openaiKey) console.warn("[worker] OPENAI_API_KEY 未設定: embedding は�
 const { db, close } = createDatabase({ url: connectionString });
 const workerUtils = await makeWorkerUtils({ connectionString });
 const jobs: JobQueue = {
-  async add(taskName, payload) {
-    await workerUtils.addJob(taskName, payload);
+  async add(taskName, payload, options) {
+    await workerUtils.addJob(taskName, payload, {
+      ...(options?.runAfterMs ? { runAt: new Date(Date.now() + options.runAfterMs) } : {}),
+    });
   },
 };
 

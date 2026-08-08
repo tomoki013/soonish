@@ -7,7 +7,19 @@
 
 /** バックグラウンドジョブの投入(設計書 §13) */
 export interface JobQueue {
-  add(taskName: string, payload: Record<string, unknown>): Promise<void>;
+  add(
+    taskName: string,
+    payload: Record<string, unknown>,
+    options?: JobOptions,
+  ): Promise<void>;
+}
+
+export interface JobOptions {
+  /**
+   * この時間だけ待ってから実行する。
+   * 端末側の AI 推定に先を譲るために使う(設計書 §5.5)。
+   */
+  runAfterMs?: number;
 }
 
 /** 何もしないキュー。テストと、ジョブ基盤が未接続の環境で使う */

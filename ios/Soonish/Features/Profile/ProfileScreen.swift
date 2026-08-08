@@ -36,6 +36,13 @@ struct ProfileScreen: View {
                 }
 
                 Section {
+                    // 「なぜ端末で処理されないのか」を設定の奥に隠さない
+                    row(
+                        "この端末で整理する",
+                        subtitle: OnDeviceEnricher.unavailableReason ?? "保存したものをこの端末の中だけで整理しています",
+                        icon: OnDeviceEnricher.isAvailable ? "iphone" : "iphone.slash",
+                        showsChevron: false
+                    )
                     row("保存の設定", subtitle: "保存の動作やデフォルト設定を管理", icon: "tray.and.arrow.down")
                     NavigationLink {
                         PendingWritesScreen()

@@ -1,0 +1,58 @@
+# Soonish の API とワーカー(設計書 §19.5)。
+#
+# **1 つのアプリに 2 つの process group を置く。** イメージが同じなので、
+# API とワーカーの版がずれない。ワーカーは HTTP を持たないので
+# services には api だけを載せる。
+#
+#   fly deploy
+#   fly logs -a soonish
+
+app = "soonish"
+primary_region = "nrt"   # 東京。保存のたびに往復するのでレイテンシが体感に効く
+
+[build]
+  dockerfile = "Dockerfile"
+
+[processes]
+  api = "pnpm --filter @soonish/api start"
+  worker = "pnpm --filter @soonish/worker start"
+
+[env]
+  PORT = "8787"
+  NODE_ENV = "production"
+  # DEV_AUTH_ENABLED は**絶対に置かない**。置いてもサーバー側の多重ガードが
+  # localhost 以外で拒否するが、そもそも渡さない(apps/api/src/auth/dev-auth.ts)
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  # **0 にしない。** MCP クライアントは前触れなく叩きに来るので、
+  # 常に 1 台は起こしておく(コールドスタートで OAuth が落ちる)
+  min_machines_running = 1
+  processes = ["api"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+# /health は revision も返すので、どの版が動いているか分かる
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["api"]
+
+[[vm]]
+  # enrichment と Import の ZIP 展開があるのでワーカーは少し多めに積む
+  size = "shared-cpu-1x"
+  memory = "1gb"
+  processes = ["worker"]

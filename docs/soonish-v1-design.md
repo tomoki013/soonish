@@ -1006,8 +1006,16 @@ Workers の実行モデル(リクエスト単位)とは噛み合わない。
 |---|---|
 | DNS / TLS / CDN | **Cloudflare** |
 | アップロード置き場 | **Cloudflare R2**(`S3BlobStore`。実装済み) |
-| API + Worker | コンテナが動くところ(Fly.io / Railway / Render / VPS) |
-| Postgres 17 + pgvector + PGroonga | 同上。`docker/postgres/Dockerfile` |
+| API + Worker | **Fly.io(東京 nrt)**。1 アプリ 2 process group |
+| Postgres 17 + pgvector + PGroonga | **Fly.io(東京 nrt)**。`docker/postgres/Dockerfile` |
+
+**Fly.io を選んだ理由は東京リージョン。** 保存のたびにサーバーへ往復するので、
+レイテンシが体感に直結する。Railway / Render はどちらも最寄りがシンガポール以遠で
+100ms 以上乗る。手順は `docs/deploy.md`。
+
+**API とワーカーは 1 つのアプリの 2 つの process group にする。** 同じイメージから
+立ち上がるので版がずれない。別アプリにすると、同じ Domain Services を共有しているのに
+片方だけ古い状態になり、型では気づけないまま挙動だけが食い違う。
 
 Cloudflare は使う。ただし**計算と DB は Cloudflare の外**に置く。
 

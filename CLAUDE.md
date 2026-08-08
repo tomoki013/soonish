@@ -48,7 +48,8 @@ xcodebuild build -project ios/Soonish.xcodeproj -scheme Soonish \
 ## 確定済みの意思決定(再検討しない)
 
 - バックエンド: **TypeScript / Hono + Postgres(pgvector + PGroonga)+ Graphile Worker**、コンテナ実行(比較検討は設計書 §19)。
-- デプロイ: **Cloudflare は DNS / TLS / R2 まで。計算と DB は外**(設計書 §19.5)。
+- デプロイ: **Fly.io(東京)+ Cloudflare R2**。手順は `docs/deploy.md`(設計書 §19.5)。
+  Cloudflare は DNS / TLS / R2 まで。計算と DB は外。
   PGroonga がマネージド Postgres にも D1 にも入らないため、Workers に全部載せても
   「Cloudflare だけ」にはならない。アップロードは `S3BlobStore` で R2 に置く。
 - iOS のバンドル ID は **`io.tmkch.soonish`**(`com.soonish.app` は他所が取得済みで登録できない)。

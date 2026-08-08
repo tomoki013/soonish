@@ -75,14 +75,6 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
     const item = await items.findById(itemId);
     if (!item || item.deletedAt) return;
 
-    // 端末(Apple Foundation Models)が先に付けていれば、ここは何もしない。
-    // 無料・オンデバイス側を優先し、API コストを払わない(設計書 §5.5)
-    if (await new EnrichmentService(ctx.db, userId).hasDerived(itemId)) {
-      helpers.logger.info(`enrich skipped for ${itemId}: 端末側で推定済み`);
-      await ctx.jobs.add("embed", { itemId, userId });
-      return;
-    }
-
     const source = await contexts.getSource(itemId);
     const url = source?.originalUrl;
     if (!url) {
@@ -108,8 +100,14 @@ export function makeFetchMetadata(ctx: WorkerContext): Task {
       const dedupeKey = buildDedupeKey({ url: canonical });
 
       await items.update(itemId, {
-        // ユーザーが自分で付けたタイトルは尊重する
-        ...(item.displayTitle ? {} : { displayTitle: title }),
+        /**
+         * **`displayTitle` は毎回上書きしてよい。**
+         * これは機械が作る表示用スナップショットで、ユーザーが付けた題名は
+         * `titleOverride` という別の列に入る(設計書 §5)。
+         * 以前は上書きを避けていたため、共有時に入った暫定の題名
+         * (`maps.app.goo.gl` など)が永久に残っていた。
+         */
+        ...(title ? { displayTitle: title } : {}),
         ...(normalized ? { canonicalUrl: normalized } : {}),
         ...(metadata.imageUrl ? { displayImage: metadata.imageUrl } : {}),
         ...(dedupeKey && !item.dedupeKey ? { dedupeKey } : {}),
@@ -181,6 +179,16 @@ export function makeEnrich(ctx: WorkerContext, provider: EnrichmentProvider): Ta
 
     const item = await items.findById(itemId);
     if (!item || item.deletedAt) return;
+
+    // 端末(Apple Foundation Models)が先に付けていれば、ここは何もしない。
+    // 無料・オンデバイス側を優先し、API コストを払わない(設計書 §5.5)。
+    // **この判定は enrich にだけ置く。** fetch_metadata に置くと、
+    // 推定済みのアイテムが題名も画像も取得されなくなる(実際に踏んだ)
+    if (await new EnrichmentService(ctx.db, userId).hasDerived(itemId)) {
+      helpers.logger.info(`enrich skipped for ${itemId}: 端末側で推定済み`);
+      await ctx.jobs.add("embed", { itemId, userId });
+      return;
+    }
 
     const source = await contexts.getSource(itemId);
     const metadata = (source?.metadata ?? {}) as Record<string, unknown>;

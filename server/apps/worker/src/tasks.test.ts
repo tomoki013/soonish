@@ -23,6 +23,7 @@ import {
   createTaskList,
   makeEmbed,
   makeEnrich,
+  makeFetchMetadata,
   makeImportCommit,
   makeImportParse,
 } from "./tasks.js";
@@ -199,6 +200,19 @@ describe.skipIf(!testDb)("enrichment パイプライン(実DB)", () => {
     expect(await new ContextRepo(db, userId).listDerived(item.id)).toHaveLength(0);
   });
 
+  it("推定済みでも fetch_metadata は題名と画像を取りに行く", async () => {
+    // 「端末が推定済みならスキップ」を fetch_metadata に入れてしまい、
+    // 題名も画像も一切入らなくなったことがある。置き場所を固定する
+    const { item } = await saveItem(9, "元の題名");
+    await new ContextRepo(db, userId).putDerived(item.id, "test/enrich-v1", {
+      summary: "端末が付けた要約",
+    });
+
+    // 早期 return せず最後まで進むこと(enrich が積まれる)
+    await makeFetchMetadata(ctx)({ itemId: item.id, userId }, helpers);
+    expect(queue.tasks).toContain("enrich");
+  });
+
   it("他人のアイテム ID を渡しても書き込まれない", async () => {
     const { item } = await saveItem();
     const intruderId = (await new UserRepo(db).findOrCreateByAppleSub("intruder", null)).id;
@@ -335,4 +349,5 @@ describe.skipIf(!testDb)("Import パイプライン(実DB)", () => {
 
     expect(await new SavedItemRepo(db, userId).list({ limit: 10 })).toHaveLength(2);
   });
+
 });

@@ -68,11 +68,13 @@ targets:
         # Soonish/Assets.xcassets/AppIcon.appiconset に 1024x1024 の
         # AppIcon.png を置く。無いとホーム画面も共有シートも白いままになる
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-      configs:
-        debug:
-          SOONISH_API_BASE_URL: http://localhost:8787
-        release:
-          SOONISH_API_BASE_URL: https://soonish.fly.dev
+        # 接続先は **構成(Debug/Release)ではなく、シミュレータか実機か**で分ける。
+        # Xcode の Run は既定で Debug を使うので、構成で分けると
+        # 実機で Run したときに localhost(=端末自身)を見に行って
+        # 「サーバーに接続できませんでした」になる(実際に踏んだ)。
+        # シミュレータは Mac の localhost に届くので、手元のサーバーで開発できる。
+        "SOONISH_API_BASE_URL[sdk=iphonesimulator*]": http://localhost:8787
+        "SOONISH_API_BASE_URL[sdk=iphoneos*]": https://soonish.fly.dev
 
   SoonishShare:
     type: app-extension

@@ -203,12 +203,14 @@ fly deploy server --config fly.toml --app soonish
 
 ## 接続先の切り替え(設定済み)
 
-**Debug はローカル、Release は本番**に自動で切り替わる。
-`project.yml` の `SOONISH_API_BASE_URL` を configuration ごとに持たせ、
+**シミュレータはローカル、実機は本番**に自動で切り替わる。
+`project.yml` の `SOONISH_API_BASE_URL[sdk=...]` を SDK ごとに持たせ、
 Info.plist の `SoonishAPIBaseURL` 経由で `SoonishConfiguration.fromBundle` が読む。
 
-手で切り替えないのが要。実機に流したビルドが手元のサーバーを向いていると、
-「実機で動かない」の原因がしばらく分からない。
+**構成(Debug/Release)で分けてはいけない。** Xcode の Run は既定で Debug を使うので、
+構成で分けると実機で Run したときに `localhost`(= 端末自身)を見に行き、
+「サーバーに接続できませんでした」になる(実際に踏んだ)。
+シミュレータの `localhost` は Mac に届くので、手元のサーバーで開発できる。
 
 確認:
 

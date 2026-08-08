@@ -20,7 +20,9 @@
 (設計書 §20.6 に結果)。
 
 **本番は稼働中: `https://soonish.fly.dev`**(Fly.io 東京。手順は `docs/deploy.md`)。
-アプリは Debug=ローカル / Release=本番に自動で切り替わる。
+アプリの接続先は**シミュレータ=ローカル / 実機=本番**に自動で切り替わる
+(`SOONISH_API_BASE_URL[sdk=...]`)。構成で分けると Xcode の Run が既定で Debug を使うため、
+実機が localhost を向いて繋がらなくなる。
 
 **残っているのは実機とアカウントが要るもの。**
 1. Sign in with Apple の疎通(実機から)

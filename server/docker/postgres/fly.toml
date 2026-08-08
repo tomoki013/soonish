@@ -4,10 +4,9 @@
 # 拡張の追加が許されておらず、これが無いと日本語検索が成立しない。
 # Fly Postgres(公式アドオン)も同じ理由で使えないので、自前で立てる。
 #
-#   fly launch --no-deploy --name soonish-db --region nrt
-#   fly volumes create pgdata --size 10 --region nrt -a soonish-db
-#   fly secrets set POSTGRES_PASSWORD=... -a soonish-db
-#   fly deploy -a soonish-db --config docker/postgres/fly.toml
+# 手順は docs/deploy.md。`fly deploy` に作業ディレクトリを渡すときは、
+# **--config はその作業ディレクトリからの相対パス**になる:
+#   fly deploy server/docker/postgres --config fly.toml --app soonish-db
 
 app = "soonish-db"
 primary_region = "nrt"
@@ -24,14 +23,10 @@ primary_region = "nrt"
   source = "pgdata"
   destination = "/var/lib/postgresql/data"
 
-# **外に出さない。** Fly の内部ネットワーク(.internal)からだけ届けばよい。
-# API からは postgres://soonish:***@soonish-db.internal:5432/soonish で繋ぐ
-[[services]]
-  internal_port = 5432
-  protocol = "tcp"
-  auto_stop_machines = false
-  auto_start_machines = false
-  min_machines_running = 1
+# **[[services]] を置かない。** services は「公開エッジに出す」ための宣言で、
+# DB を外に晒すことになる。Fly の内部ネットワーク(6PN)は services 無しでも通り、
+# API からは postgres://soonish:***@soonish-db.internal:5432/soonish で届く。
+# (services を置くと [[services.ports]] が必須になり、検証も落ちる)
 
 [[vm]]
   size = "shared-cpu-1x"

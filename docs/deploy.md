@@ -3,9 +3,13 @@
 設計の根拠は `soonish-v1-design.md` §19.5。ここは手順だけ。
 
 **すべてリポジトリのルート(`soonish/`)から実行する。**
-`fly` は cwd の `fly.toml` を暗黙に読むため、実行場所によって挙動が変わる。
-それを避けるために、以下では **`--config` と `--app` を毎回明示**してある。
-`cd` を前提にしない。
+
+2 つ気をつける点がある。どちらも実際に踏んだ:
+
+1. `fly` は cwd の `fly.toml` を暗黙に読む。だから **`--app` を毎回明示する**
+2. `fly deploy <作業ディレクトリ>` に作業ディレクトリを渡すと、flyctl はそこへ
+   移動してから `--config` を解決する。つまり **`--config` はリポジトリのルートからではなく、
+   渡した作業ディレクトリからの相対パス**になる
 
 ## なぜコンテナが要るのか
 
@@ -54,8 +58,11 @@ fly secrets list --app soonish-db
 (値は見えない。分からなくなったら set し直して DATABASE_URL も更新する)
 
 ```bash
-fly deploy server/docker/postgres --config server/docker/postgres/fly.toml --app soonish-db
+fly deploy server/docker/postgres --config fly.toml --app soonish-db
 ```
+
+`--config fly.toml` が `server/docker/postgres/fly.toml` を指す
+(作業ディレクトリからの相対パスなので)。
 
 **外に公開しない。** Fly の内部ネットワーク(`.internal`)からだけ届けばよい。
 
@@ -91,7 +98,7 @@ fly secrets set \
 (発行済みのトークンは issuer が変わると無効になる)。
 
 ```bash
-fly deploy server --config server/fly.toml --app soonish
+fly deploy server --config fly.toml --app soonish
 ```
 
 ---
@@ -145,7 +152,7 @@ fly machine run . --schedule daily --app soonish \
 ## 毎回のデプロイ
 
 ```bash
-fly deploy server --config server/fly.toml --app soonish
+fly deploy server --config fly.toml --app soonish
 ```
 
 `fly.toml` の `[processes]` で API とワーカーが同じイメージから立ち上がる。
@@ -165,8 +172,12 @@ MCP の URL は `https://soonish.fly.dev/mcp`。
 
 ## 落とし穴
 
-- **`fly` は cwd の `fly.toml` を暗黙に読む。** `--config` と `--app` を毎回書く。
+- **`fly` は cwd の `fly.toml` を暗黙に読む。** `--app` を毎回書く。
   書かずにルートから叩くと `missing an app name` で止まる(実際に踏んだ)。
+- **`--config` は作業ディレクトリからの相対パス。** `fly deploy server --config server/fly.toml`
+  と書くと `server/server/fly.toml` を探しに行って `config file not found` になる(実際に踏んだ)。
+- **DB に `[[services]]` を置かない。** services は「公開エッジに出す」宣言なので、
+  Postgres を外に晒すことになる。内部ネットワーク(6PN)は services 無しでも通る。
 - **`DEV_AUTH_ENABLED` を本番に置かない。** 置いてもサーバー側の多重ガードが
   localhost 以外で拒否するが、そもそも渡さない(`apps/api/src/auth/dev-auth.ts`)。
 - **`min_machines_running` を 0 にしない。** MCP クライアントは前触れなく叩きに来る。

@@ -1,5 +1,5 @@
 # Runtime and package manager are pinned here so local machines and CI resolve
 # identically (Tomokichi rules: common/dependencies.md). Run `mise install` once.
 [tools]
-node = "24"
-pnpm = "11"
+node = "26.15.0"
+pnpm = "12.28.0"

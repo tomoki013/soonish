@@ -9,14 +9,14 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
+    "@hono/node-server": "^2.1.11",
+    "@soonish/adapters": "workspace:*",
     "@soonish/db": "workspace:*",
     "@soonish/domain": "workspace:*",
-    "graphile-worker": "^0.16.6",
-    "hono": "^4.6.14",
-    "jose": "^6.2.8",
-    "zod": "^3.24.1",
-    "@soonish/adapters": "workspace:*",
-    "@soonish/mcp": "workspace:*"
+    "@soonish/mcp": "workspace:*",
+    "graphile-worker": "^0.18.1",
+    "hono": "^5.0.0",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
   }
 }

@@ -5,3 +5,8 @@ packages:
 # vitest / tsx が依存する esbuild はネイティブバイナリの postinstall が必要
 allowBuilds:
   esbuild: true
+
+# drizzle-kit still depends on @esbuild-kit/core-utils, which pins a vulnerable
+# esbuild (GHSA-67mh-4wv8-2f99). Drop this once drizzle-kit no longer pulls it in.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0

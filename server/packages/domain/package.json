@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@soonish/db": "workspace:*",
-    "drizzle-orm": "^0.38.0",
-    "zod": "^3.24.1"
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
   }
 }

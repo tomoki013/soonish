@@ -18,7 +18,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # 統合テストは pgvector と PGroonga の両方を必要とする。
       # 公式イメージには入っていないので、リポジトリの Dockerfile から組む
@@ -38,7 +38,7 @@ jobs:
             -c 'create extension if not exists "vector"; create extension if not exists "pgroonga";'
 
       - name: Set up toolchain (mise)
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           working_directory: server
 
@@ -91,7 +91,7 @@ jobs:
       run:
         working-directory: ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Xcode バージョン確認
         run: |

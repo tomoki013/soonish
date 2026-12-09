@@ -9,10 +9,10 @@
 # ビルド成果物を持たずそのまま動かす。起動が数百 ms 遅くなるが、
 # ビルド生成物とソースがずれる事故が消えるほうが v1 では価値が高い。
 
-FROM node:24-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+FROM node:26-trixie-slim AS base
+# Node 25+ no longer ships corepack. Install the pnpm that mise.toml and
+# packageManager name (keep the three in step).
+RUN npm install --global pnpm@12.28.0
 WORKDIR /app
 
 # ---- 依存の解決 ----
